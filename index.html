@@ -3,14 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Caderno de Desenho v1.0 · Gino Terentim</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315171c'/%3E%3Cpath d='M14 50l5-1 26-26-4-4-26 26-1 5z' fill='none' stroke='%23d9a441' stroke-width='4' stroke-linejoin='round'/%3E%3C/svg%3E">
+<title>Caderno de Desenho v1.1 · Gino Terentim</title>
+<link rel="icon" type="image/png" href="img/favicon-32.png">
 <style>
+@font-face{font-family:"Poppins";src:url(fonts/Poppins-Regular.ttf) format("truetype");font-weight:400;font-display:swap}
+@font-face{font-family:"Poppins";src:url(fonts/Poppins-Medium.ttf) format("truetype");font-weight:500;font-display:swap}
+@font-face{font-family:"Poppins";src:url(fonts/Poppins-Bold.ttf) format("truetype");font-weight:700;font-display:swap}
 :root{
-  --chrome:#15171c; --chrome2:#1c1f26; --chrome3:#262a33; --line:#323743;
-  --text:#ecebe7; --muted:#9aa0ab; --accent:#d9a441; --accent2:#f0c46a; --danger:#e0574f;
-  --stage:#2a2e37; --r:10px;
-  --font:"Segoe UI", system-ui, -apple-system, "Helvetica Neue", Roboto, Arial, sans-serif;
+  --chrome:#1B1512; --chrome2:#241C17; --chrome3:#33281F; --line:#3A2E24;
+  --text:#E8DED4; --bright:#FBEEE5; --muted:#A2988C; --accent:#E5662C; --accent2:#E5662C; --gold:#C9A24D; --danger:#E5662C;
+  --stage:#15100E; --r:10px;
+  --font:"Poppins", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--chrome);color:var(--text);font:14px/1.35 var(--font);
@@ -22,13 +25,22 @@ button{cursor:pointer}
 #topbar{grid-column:1/3;display:flex;align-items:center;gap:10px;padding:6px 10px;background:var(--chrome);border-bottom:1px solid var(--line);min-height:52px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
 #topbar::-webkit-scrollbar{display:none}
 .group{display:flex;align-items:center;gap:4px;flex:none}
+.brand{display:flex;align-items:center;gap:9px;flex:none;padding-right:4px}
+.brand img{height:30px;display:block}
+.brand-txt{display:flex;flex-direction:column;line-height:1.1}
+.brand-txt b{font-size:12px;font-weight:700;color:var(--bright);letter-spacing:.02em}
+.brand-txt span{font-size:7px;letter-spacing:.34em;color:var(--muted);margin-top:3px}
+.brand-txt i{font-style:normal;font-size:11px;color:var(--muted);margin-top:2px}
+.brand-txt i em{font-style:normal;color:var(--accent);font-weight:500}
+#pageLabel b{color:var(--accent);font-weight:700}
+.btn .lbl-long{margin-left:-3px}
 .sep{width:1px;height:28px;background:var(--line);flex:none}
 .spacer{flex:1 1 auto;min-width:4px}
 .icon-btn{width:40px;height:40px;border:0;border-radius:9px;background:transparent;display:grid;place-items:center;color:var(--text);flex:none;position:relative}
 .icon-btn svg{width:22px;height:22px}
 .icon-btn:hover{background:var(--chrome3)}
 .icon-btn:active{transform:scale(.96)}
-.icon-btn.active{background:var(--accent);color:#1b1608}
+.icon-btn.active{background:var(--accent);color:#fff;box-shadow:0 4px 14px rgba(229,102,44,.35)}
 .icon-btn:disabled{opacity:.35;cursor:default;background:transparent}
 .swatch{width:28px;height:28px;border-radius:50%;border:2px solid rgba(255,255,255,.18);padding:0;flex:none;position:relative}
 .swatch.active{outline:3px solid var(--accent);outline-offset:2px}
@@ -45,8 +57,10 @@ button{cursor:pointer}
 #rail{grid-row:2;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 6px;background:var(--chrome2);border-right:1px solid var(--line);overflow-y:auto;scrollbar-width:none}
 #rail::-webkit-scrollbar{display:none}
 #rail .rsep{width:28px;height:1px;background:var(--line);margin:5px 0}
+.rail-end{margin-top:auto;display:flex;flex-direction:column;align-items:center;gap:2px;order:99}
 /* palco */
-#stage{grid-row:2;grid-column:2;position:relative;overflow:hidden;background:var(--stage);touch-action:none}
+#stage{grid-row:2;grid-column:2;position:relative;overflow:hidden;background-color:var(--stage);touch-action:none;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='260' viewBox='0 0 300 260'><g fill='none' stroke='%23C9A24D' stroke-opacity='.16' stroke-width='1'><polygon points='75,10 120,36 120,88 75,114 30,88 30,36'/><polygon points='225,140 262,161 262,203 225,224 188,203 188,161'/><polygon points='200,40 220,51.5 220,74.5 200,86 180,74.5 180,51.5'/></g><g fill='%23C9A24D' fill-opacity='.3'><circle cx='150' cy='130' r='1.8'/><circle cx='40' cy='200' r='1.8'/><circle cx='270' cy='20' r='1.8'/></g></svg>")}
 #stage canvas{position:absolute;left:0;top:0;pointer-events:none}
 #fxC{pointer-events:auto!important;touch-action:none}
 #stage.cur-none #fxC{cursor:none}
@@ -64,9 +78,9 @@ button{cursor:pointer}
 .btn{height:36px;border-radius:9px;border:1px solid var(--line);background:var(--chrome2);padding:0 12px;display:inline-flex;align-items:center;gap:7px;flex:none;white-space:nowrap}
 .btn svg{width:18px;height:18px}
 .btn:hover{background:var(--chrome3)}
-.btn.primary{background:var(--accent);border-color:var(--accent);color:#1b1608;font-weight:600}
-.btn.danger{border-color:#5a2a28;color:#ffb4ae}
-.btn.danger:hover{background:#3a1f1e}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.btn.danger{border-color:#5a3220;color:#F0A47D}
+.btn.danger:hover{background:#3a2219}
 .btn.small{height:30px;padding:0 10px;font-size:13px}
 .btn:disabled{opacity:.4;cursor:default}
 select.sel{max-width:170px;height:36px;border-radius:9px;border:1px solid var(--line);background:var(--chrome2);padding:0 8px}
@@ -77,9 +91,9 @@ select.sel{max-width:170px;height:36px;border-radius:9px;border:1px solid var(--
 #penInfo .meter{width:46px;height:6px;border-radius:3px;background:var(--chrome3);overflow:hidden}
 #penInfo .meter i{display:block;height:100%;width:0;background:var(--accent)}
 /* painel de páginas */
-#pagesPanel{position:absolute;top:0;bottom:0;right:0;width:248px;background:rgba(21,23,28,.97);border-left:1px solid var(--line);display:flex;flex-direction:column;z-index:6;transform:translateX(100%);transition:transform .18s ease}
+#pagesPanel{position:absolute;top:0;bottom:0;right:0;width:248px;background:rgba(27,21,18,.97);border-left:1px solid var(--line);display:flex;flex-direction:column;z-index:6;transform:translateX(100%);transition:transform .18s ease}
 #pagesPanel.open{transform:none}
-.panel-head{display:flex;align-items:center;justify-content:space-between;padding:10px 10px 6px 14px;font-weight:600}
+.panel-head{display:flex;align-items:center;justify-content:space-between;padding:10px 10px 6px 14px;font-weight:700;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent)}
 #thumbs{flex:1;overflow-y:auto;padding:4px 14px 14px;display:flex;flex-direction:column;gap:12px}
 .thumb{position:relative;border-radius:8px;border:2px solid transparent;cursor:pointer;background:none;padding:0;display:block}
 .thumb canvas{display:block;width:100%;border-radius:6px;background:#fff}
@@ -95,13 +109,17 @@ select.sel{max-width:170px;height:36px;border-radius:9px;border:1px solid var(--
 .popover hr{border:0;border-top:1px solid var(--line);margin:5px 4px}
 .hidden{display:none!important}
 .overlay{position:fixed;inset:0;background:rgba(8,9,12,.62);display:grid;place-items:center;z-index:50;padding:20px}
-.modal{background:var(--chrome2);border:1px solid var(--line);border-radius:16px;width:min(520px,100%);max-height:90vh;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.5)}
+.modal{background:var(--chrome2);background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='140' viewBox='0 0 160 140'><g fill='none' stroke='%23C9A24D' stroke-opacity='.22'><polygon points='120,8 152,26 152,62 120,80 88,62 88,26'/><polygon points='150,84 166,93 166,111 150,120 134,111 134,93'/></g></svg>");background-repeat:no-repeat;background-position:top right;border:1px solid var(--line);border-radius:16px;width:min(520px,100%);max-height:90vh;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.5)}
 .modal.wide{width:min(860px,100%)}
 .modal-head{display:flex;align-items:center;justify-content:space-between;padding:14px 14px 4px 22px}
-.modal-head h2{margin:0;font-size:18px}
+.modal-head h2{margin:0;font-size:22px;font-weight:700;color:var(--bright)}
+.modal-head h2 em{font-style:normal;color:var(--accent)}
+.modal-brand{display:flex;align-items:center;gap:12px}
+.modal-brand img{height:34px}
 .modal-body{padding:10px 22px 18px;overflow-y:auto;-webkit-user-select:text;user-select:text}
 .modal-body p{margin:6px 0 10px;color:#d3d1cb}
-.modal-body h3{font-size:14px;color:var(--accent2);margin:18px 0 8px;text-transform:uppercase;letter-spacing:.04em}
+.modal-body h3{display:flex;align-items:center;gap:10px;font-size:11px;font-weight:700;color:var(--accent);margin:20px 0 8px;text-transform:uppercase;letter-spacing:.2em}
+.modal-body h3::after{content:'';flex:1;height:1px;background:rgba(201,162,77,.35)}
 .modal-foot{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px 16px;border-top:1px solid var(--line);flex-wrap:wrap}
 .keys{display:grid;grid-template-columns:repeat(2,1fr);gap:4px 24px}
 .keys div{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid #2a2e37}
@@ -113,13 +131,19 @@ kbd{background:var(--chrome3);border:1px solid var(--line);border-bottom-width:2
 .set-row input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
 .tbl{width:100%;border-collapse:collapse;font-size:13.5px}
 .tbl td{padding:7px 6px;border-bottom:1px solid #2a2e37;vertical-align:top}
-.tbl td:first-child{color:var(--accent2);white-space:nowrap;width:34%}
-#toast{position:fixed;left:50%;bottom:72px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#0f1115;border:1px solid var(--line);border-radius:12px;padding:10px 12px 10px 16px;display:flex;align-items:center;gap:14px;z-index:60;transition:all .18s ease;box-shadow:0 12px 30px rgba(0,0,0,.45);max-width:90vw}
+.tbl td:first-child{color:var(--bright);font-weight:700;white-space:nowrap;width:30%}
+#tip{position:fixed;z-index:80;pointer-events:none;opacity:0;transform:translateY(3px);transition:opacity .12s ease,transform .12s ease;background:#120E0C;color:var(--text);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:9px;padding:8px 11px;max-width:300px;font-size:13px;line-height:1.4;box-shadow:0 10px 26px rgba(0,0,0,.45)}
+#tip.show{opacity:1;transform:none}
+#tip b{color:var(--bright);font-weight:700}
+#tip kbd{margin-left:6px;font-size:11px;color:var(--bright)}
+#tip span{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+#toast{position:fixed;left:50%;bottom:72px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:#120E0C;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:12px;padding:10px 12px 10px 16px;display:flex;align-items:center;gap:14px;z-index:60;transition:all .18s ease;box-shadow:0 12px 30px rgba(0,0,0,.45);max-width:90vw}
 #toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 /* barra lateral compacta (modo apresentação e sobreposição) */
-#obar{position:fixed;top:80px;right:14px;z-index:30;width:116px;padding:6px;border-radius:16px;background:rgba(21,23,28,.94);border:1px solid var(--line);box-shadow:0 12px 34px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:6px;touch-action:none}
-.ob-handle{height:16px;border-radius:8px;cursor:grab;display:grid;place-items:center;color:var(--muted)}
-.ob-handle svg{width:22px;height:14px}
+#obar{position:fixed;top:80px;right:14px;z-index:30;width:116px;padding:8px 6px 6px;border-radius:16px;background:rgba(27,21,18,.96);border:1px solid var(--line);box-shadow:0 12px 34px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:6px;touch-action:none}
+.ob-handle{height:30px;border-radius:8px;cursor:grab;display:flex;align-items:center;justify-content:center;gap:4px;color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:2px}
+.ob-handle img{height:22px;pointer-events:none}
+.ob-handle svg{width:16px;height:12px}
 .ob-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:4px;justify-items:center}
 .ob-grid.c4{grid-template-columns:repeat(4,1fr);gap:4px 2px}
 .ob-grid .icon-btn{width:42px;height:40px}
@@ -127,11 +151,11 @@ kbd{background:var(--chrome3);border:1px solid var(--line);border-bottom-width:2
 .ob-grid .swatch.active{outline-width:2px;outline-offset:1px}
 .ob-grid .size-btn{width:24px;height:26px}
 .ob-grid .size-btn i{max-width:16px;max-height:16px}
-.ob-wide{height:36px;border-radius:9px;border:1px solid var(--line);background:var(--chrome2);font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:5px;padding:0 4px;white-space:nowrap}
+.ob-wide{height:36px;border-radius:9px;border:1px solid var(--line);background:var(--chrome2);font-size:11.5px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:5px;padding:0 4px;white-space:nowrap}
 .ob-wide svg{flex:none}
 .ob-wide svg{width:17px;height:17px}
-.ob-wide.draw{background:var(--accent);border-color:var(--accent);color:#1b1608}
-.ob-wide.danger{color:#ffb4ae;border-color:#5a2a28}
+.ob-wide.draw{background:var(--accent);border-color:var(--accent);color:#fff}
+.ob-wide.danger{color:#F0A47D;border-color:#5a3220}
 .ob-wide:hover{filter:brightness(1.12)}
 .ob-sep{height:1px;background:var(--line);margin:0 4px}
 /* modo apresentação (barras ocultas) */
@@ -147,6 +171,7 @@ body:not(.overlay-mode) .overlay-only{display:none!important}
 body:not(.is-app) .app-only{display:none!important}
 .modal-body a{color:var(--accent2)}
 body.overlay-mode .web-only{display:none!important}
+@media (max-width:1600px){ .brand-txt{display:none} }
 @media (max-width:1500px){ #saveInfo{display:none} #title{width:170px} .btn .lbl-long{display:none} }
 @media (max-width:1280px){ .slider input[type=range]{width:70px} #title{width:130px} .hide-sm{display:none!important} #penTxt{display:none} }
 </style>
@@ -154,6 +179,8 @@ body.overlay-mode .web-only{display:none!important}
 <body>
 <div id="app">
   <header id="topbar">
+    <div class="brand" title="Gino Terentim · Rethinking Learning"><img src="img/logo-gt-mark.png" alt="Gino Terentim"><div class="brand-txt"><b>GINO TERENTIM</b><span>RETHINKING LEARNING</span></div></div>
+    <div class="sep"></div>
     <div class="group" id="colors"></div>
     <div class="sep"></div>
     <div class="group" id="sizes"></div>
@@ -162,23 +189,18 @@ body.overlay-mode .web-only{display:none!important}
     <div class="slider" id="opGroup"><span class="hide-sm">Opacidade</span><input type="range" id="opRange" min="5" max="100" step="5" aria-label="Opacidade"><output id="opOut">100%</output></div>
     <div class="spacer"></div>
     <div class="group">
-      <button class="icon-btn" id="undoBtn" data-icon="undo" title="Desfazer (Ctrl+Z)"></button>
-      <button class="icon-btn" id="redoBtn" data-icon="redo" title="Refazer (Ctrl+Y)"></button>
-    </div>
-    <div class="sep"></div>
-    <div class="group">
-      <button class="icon-btn app-only" id="ovBtn" data-icon="screen" title="Desenhar sobre outros aplicativos: PowerPoint, PDF, navegador (Ctrl+Alt+D)"></button>
-      <button class="icon-btn" id="imgBtn" data-icon="image" title="Inserir imagem (ou cole com Ctrl+V)"></button>
+      <button class="icon-btn app-only" id="ovBtn" data-icon="screen" title="Desenhar sobre outros aplicativos (Ctrl+Alt+D)"></button>
+      <button class="icon-btn" id="imgBtn" data-icon="image" title="Inserir imagem (Ctrl+V)"></button>
       <button class="icon-btn" id="pdfBtn" data-icon="pdf" title="Importar PDF ou slides para anotar"></button>
       <button class="icon-btn" id="clearBtn" data-icon="clear" title="Limpar a página (Delete)"></button>
-      <button class="icon-btn" id="menuBtn" data-icon="download" title="Exportar, salvar e abrir"></button>
+      <button class="icon-btn" id="menuBtn" data-icon="download" title="Exportar, salvar e abrir (Ctrl+S)"></button>
       <button class="icon-btn" id="setBtn" data-icon="gear" title="Configurações da caneta"></button>
       <button class="icon-btn" id="helpBtn" data-icon="help" title="Ajuda e atalhos (?)"></button>
       <button class="icon-btn" id="fsBtn" data-icon="full" title="Tela cheia (F)"></button>
-      <button class="icon-btn" id="hideBtn" data-icon="present" title="Modo apresentação: ocultar barras (Tab)"></button>
+      <button class="icon-btn" id="hideBtn" data-icon="present" title="Modo apresentação (Tab)"></button>
     </div>
   </header>
-  <nav id="rail"></nav>
+  <nav id="rail"><div class="rail-end"><div class="rsep"></div><button class="icon-btn" id="undoBtn" data-icon="undo" title="Desfazer (Ctrl+Z)"></button><button class="icon-btn" id="redoBtn" data-icon="redo" title="Refazer (Ctrl+Y)"></button></div></nav>
   <main id="stage">
     <canvas id="bgC"></canvas><canvas id="inkC"></canvas><canvas id="liveC"></canvas><canvas id="fxC"></canvas>
     <textarea id="textEd" spellcheck="false" aria-label="Texto"></textarea>
@@ -197,9 +219,9 @@ body.overlay-mode .web-only{display:none!important}
     <button class="icon-btn" id="prevBtn" data-icon="left" title="Página anterior (PageUp)"></button>
     <span id="pageLabel">Página 1 de 1</span>
     <button class="icon-btn" id="nextBtn" data-icon="right" title="Próxima página (PageDown)"></button>
-    <button class="btn" id="addBtn" data-icon="plus" title="Nova página depois desta (N)">Nova<span class="lbl-long">&nbsp;página</span></button>
+    <button class="btn" id="addBtn" data-icon="plus" title="Nova página depois desta (N)">Nova<span class="lbl-long">página</span></button>
     <button class="btn hide-sm" id="dupBtn" data-icon="copy" title="Duplicar a página (D)">Duplicar</button>
-    <button class="btn danger" id="delBtn" data-icon="trash" title="Excluir a página (Shift+Delete)">Excluir<span class="lbl-long">&nbsp;página</span></button>
+    <button class="btn danger" id="delBtn" data-icon="trash" title="Excluir a página (Shift+Delete)">Excluir<span class="lbl-long">página</span></button>
     <button class="btn" id="pagesBtn" data-icon="grid" title="Ver todas as páginas">Páginas</button>
     <div class="spacer"></div>
     <span class="status" id="penInfo"><span id="penTxt">Aproxime a caneta da tela</span><span class="meter"><i id="penMeter"></i></span></span>
@@ -224,7 +246,7 @@ body.overlay-mode .web-only{display:none!important}
     <button class="icon-btn" id="obUndo" data-icon="undo" title="Desfazer"></button>
     <button class="icon-btn" id="obRedo" data-icon="redo" title="Refazer"></button>
   </div>
-  <button class="ob-wide danger" id="obClear" data-icon="clear" title="Apagar todos os traços (Ctrl+Alt+C na sobreposição)">Apagar tudo</button>
+  <button class="ob-wide danger" id="obClear" data-icon="clear" title="Apagar tudo (Ctrl+Alt+C)">Apagar tudo</button>
   <div class="ob-grid web-only">
     <button class="icon-btn" id="obPrev" data-icon="left" title="Página anterior"></button>
     <button class="icon-btn" id="obNext" data-icon="right" title="Próxima página"></button>
@@ -249,7 +271,7 @@ body.overlay-mode .web-only{display:none!important}
 /* =========================================================
    Caderno de Desenho v1.0 · Gino Terentim · Rethinking Learning
    ========================================================= */
-const VERSION = '1.0';
+const VERSION = '1.1';
 const API = window.caderno || null;                     // presente no aplicativo instalado
 const OVERLAY = new URLSearchParams(location.search).get('mode') === 'overlay';
 let PW = 1920, PH = 1080;                               // página em 16:9 (sobreposição usa o tamanho da tela)
@@ -257,7 +279,7 @@ const $ = s => document.querySelector(s);
 const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const r1 = v => Math.round(v * 10) / 10;
-const FONT = '"Segoe UI", system-ui, -apple-system, "Helvetica Neue", Roboto, Arial, sans-serif';
+const FONT = 'Poppins, "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif';
 
 /* ---------- ícones ---------- */
 const ICONS = {
@@ -303,7 +325,7 @@ const ICONS = {
 };
 const svg = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 document.querySelectorAll('[data-icon]').forEach(el => el.insertAdjacentHTML('afterbegin', svg(ICONS[el.dataset.icon])));
-$('#obHandle').innerHTML = svg(ICONS.grip);
+$('#obHandle').innerHTML = '<img src="img/logo-gt-mark.png" alt="">' + svg(ICONS.grip);
 
 /* ---------- definições ---------- */
 const TOOLS = [
@@ -311,7 +333,7 @@ const TOOLS = [
   ['line','Linha reta','L'],['arrow','Seta','A'],['rect','Retângulo','R'],['ellipse','Elipse','O'],
   ['text','Texto','T'],['laser','Apontador laser','P'],['hand','Mover a página','H']
 ];
-const COLORS = ['#1a1a1a','#ffffff','#1e5bd8','#d62828','#1f9d55','#f28c28','#7b3fbf','#f2c80f'];
+const COLORS = ['#1a1a1a','#ffffff','#1e5bd8','#d62828','#1f9d55','#E5662C','#7b3fbf','#f2c80f'];
 const COLOR_NAMES = ['Preto','Branco','Azul','Vermelho','Verde','Laranja','Roxo','Amarelo'];
 const SKEY = {pen:'pen',hl:'hl',eraser:'eraser',strokeEraser:'eraser',line:'shape',arrow:'shape',rect:'shape',ellipse:'shape',text:'text',laser:'laser'};
 const PRESETS = {pen:[2,4,8,16],hl:[14,28,44,70],eraser:[14,36,70,140],shape:[2,4,8,14],text:[28,40,60,96],laser:[8,12,18,26]};
@@ -641,7 +663,7 @@ function setBg(bg){
 }
 function updPageUI(){
   const n = NB.pages.length, i = NB.cur;
-  $('#pageLabel').textContent = `Página ${i + 1} de ${n}`;
+  $('#pageLabel').innerHTML = `Página <b>${i + 1}</b> de ${n}`;
   $('#prevBtn').disabled = $('#obPrev').disabled = i === 0;
   $('#nextBtn').disabled = $('#obNext').disabled = i === n - 1;
   if (!OVERLAY) $('#bgSel').value = BGS[page().bg] ? page().bg : 'branco';
@@ -1136,7 +1158,7 @@ function buildPdf(imgs, pw, ph){
   return new Blob(parts, {type:'application/pdf'});
 }
 async function newNotebook(){
-  const v = await modal({title:'Iniciar um novo caderno', body:'<p>O caderno atual será substituído neste navegador. Para guardá-lo, salve o arquivo do caderno ou exporte o PDF antes.</p>',
+  const v = await modal({title:'Iniciar um <em>novo caderno</em>', body:'<p>O caderno atual será substituído neste navegador. Para guardá-lo, salve o arquivo do caderno ou exporte o PDF antes.</p>',
     buttons:[{label:'Cancelar', value:null}, {label:'Exportar PDF e iniciar', value:'pdf'}, {label:'Iniciar novo caderno', value:'new', kind:'primary'}]});
   if (!v) return; if (v === 'pdf') await exportPDF();
   NB = {v:1, title:'Caderno sem título', pages:[newPage()], cur:0}; hist.clear(); goPage(0); saveNow(); toast('Novo caderno iniciado.');
@@ -1165,8 +1187,9 @@ function toast(msg, action, fn, ms = 3500){
 }
 function modal({title, body, buttons, wide, onOpen}){
   return new Promise(res => {
+    $('#toast').classList.remove('show');
     const ov = document.createElement('div'); ov.className = 'overlay';
-    ov.innerHTML = `<div class="modal ${wide ? 'wide' : ''}" role="dialog" aria-modal="true"><div class="modal-head"><h2>${title}</h2><button class="icon-btn" data-x aria-label="Fechar">${svg(ICONS.close)}</button></div><div class="modal-body">${body}</div>` +
+    ov.innerHTML = `<div class="modal ${wide ? 'wide' : ''}" role="dialog" aria-modal="true"><div class="modal-head"><div class="modal-brand"><img src="img/logo-gt-mark.png" alt=""><h2>${title}</h2></div><button class="icon-btn" data-x aria-label="Fechar">${svg(ICONS.close)}</button></div><div class="modal-body">${body}</div>` +
       (buttons ? `<div class="modal-foot">${buttons.map((b, i) => `<button class="btn ${b.kind || ''}" data-i="${i}">${b.label}</button>`).join('')}</div>` : '') + '</div>';
     document.body.appendChild(ov);
     const close = v => { ov.remove(); openModal = null; res(v); }; openModal = {close};
@@ -1178,7 +1201,8 @@ function modal({title, body, buttons, wide, onOpen}){
 }
 function showHelp(){
   const K = (k, d) => `<div><span>${d}</span><span>${k.split(' ').map(x => `<kbd>${x}</kbd>`).join(' ')}</span></div>`;
-  modal({title:'Ajuda e atalhos', wide:true, body:`
+  modal({title:'Caderno de <em>Desenho</em>', wide:true, body:`
+    <p>Atalhos, recursos de desenho e a configuração recomendada da Huion Kamvas Pro 13.</p>
     <h3>Ferramentas</h3><div class="keys">
     ${K('B','Caneta')}${K('M','Marca-texto')}${K('E','Borracha (de novo: volta à caneta)')}${K('X','Borracha de traço inteiro')}
     ${K('L','Linha reta')}${K('A','Seta')}${K('R','Retângulo')}${K('O','Elipse')}${K('T','Texto')}${K('P','Apontador laser')}
@@ -1207,7 +1231,7 @@ function showSettings(){
   const st = S.settings;
   const sel = (id, v, opts) => `<select class="sel" id="${id}">${opts.map(([k, n]) => `<option value="${k}" ${k === v ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
   const acts = [['eraser','Borracha'],['strokeEraser','Borracha de traço inteiro'],['hand','Mover a página'],['laser','Apontador laser'],['none','Nenhuma ação']];
-  modal({title:'Configurações da caneta', body:`
+  modal({title:'Configurações da <em>caneta</em>', body:`
     <div class="set-row"><label for="sPress">Sensibilidade à pressão<small>A espessura acompanha a força da caneta.</small></label><input type="checkbox" id="sPress" ${st.pressure ? 'checked' : ''}></div>
     <div class="set-row"><label for="sCurve">Força necessária<small>À esquerda do controle, traço grosso com pouca força; ao fim, exige mais força.</small></label><input type="range" id="sCurve" min="0.4" max="2.5" step="0.1" value="${st.curve}"></div>
     <div class="set-row"><label for="sMin">Espessura mínima<small>Quanto o traço afina com a caneta leve.</small></label><input type="range" id="sMin" min="0.02" max="0.8" step="0.02" value="${st.minWidth}"></div>
@@ -1276,6 +1300,76 @@ if (OVERLAY){
   setOverlayMode('draw');
 }
 
+/* ---------- dicas ao passar o ponteiro ou a caneta ---------- */
+const TIP_DESC = {
+  pen:'Traço com pressão: quanto mais força, mais grosso.',
+  hl:'Traço translúcido que destaca sem cobrir o que está embaixo.',
+  eraser:'Apaga a área por onde passa. Pressione E de novo para voltar à ferramenta anterior.',
+  strokeEraser:'Remove o traço inteiro com um toque.',
+  line:'Linha reta. Com Shift, ângulos de 15 em 15 graus.',
+  arrow:'Seta do ponto inicial ao final. Com Shift, ângulos de 15 em 15 graus.',
+  rect:'Retângulo. Com Shift, quadrado.',
+  ellipse:'Elipse. Com Shift, círculo.',
+  text:'Toque na página e digite. Ctrl+Enter conclui; toque num texto para editá-lo.',
+  laser:'Ponto vermelho com rastro que some, para apontar sem riscar.',
+  hand:'Arraste para mover a página. Também funciona segurando a barra de espaço.',
+  undoBtn:'Volta a última ação desta página.', redoBtn:'Refaz a ação desfeita.',
+  obUndo:'Volta a última ação.', obRedo:'Refaz a ação desfeita.',
+  imgBtn:'Insere uma imagem no centro da página. Também é possível colar uma imagem copiada.',
+  pdfBtn:'Cada página do PDF vira uma página do caderno. A borracha apaga só a anotação, nunca o slide.',
+  clearBtn:'Apaga tudo o que foi desenhado nesta página. É possível desfazer.',
+  menuBtn:'Página em PNG, caderno inteiro em PDF, salvar e abrir o arquivo do caderno.',
+  setBtn:'Pressão, estabilizador, botões da caneta e fundo das novas páginas.',
+  helpBtn:'Todos os atalhos e a configuração da Huion Kamvas Pro 13.',
+  fsBtn:'Ocupa a tela inteira. Pressione de novo para sair.',
+  hideBtn:'Esconde as barras e deixa só a barra lateral compacta.',
+  ovBtn:'Abre uma camada transparente sobre o PowerPoint, o PDF ou qualquer programa.',
+  prevBtn:'Volta para a página anterior.', nextBtn:'Avança para a próxima página.',
+  obPrev:'Volta para a página anterior.', obNext:'Avança para a próxima página.',
+  addBtn:'Insere uma página em branco logo depois desta.',
+  dupBtn:'Cria uma cópia desta página logo depois dela.',
+  delBtn:'Remove esta página do caderno. O aviso que aparece permite desfazer.',
+  pagesBtn:'Miniaturas de todas as páginas, para navegar e reordenar.',
+  bgSel:'Branco, quadriculado, pautado, pontilhado, lousa ou fundo escuro.',
+  zoomLabel:'Mostra a página inteira na tela.', zoomIn:'Também com Ctrl e a roda do mouse.', zoomOut:'Também com Ctrl e a roda do mouse.',
+  customSw:'Usa a última cor escolhida no seletor.', colorPick:'Abre o seletor para escolher qualquer cor.',
+  moveUp:'Leva a página atual uma posição para antes.', moveDown:'Leva a página atual uma posição para depois.',
+  obMode:'Desenhando: a caneta risca. Usar o app: os cliques vão para o programa por baixo, para avançar os slides.',
+  obClear:'Apaga todos os traços. É possível desfazer.', obShow:'Volta a mostrar as barras completas.',
+  obScreen:'Leva a camada de desenho para a outra tela.', obBook:'Abre a janela do caderno.',
+  obHide:'Esconde a camada. Ctrl+Alt+H mostra de novo.', obQuit:'Fecha a camada de desenho.',
+  obHandle:'Arraste para posicionar a barra onde preferir.', sizeRange:'Arraste para ajustar a espessura. Atalhos: [ e ].',
+  opRange:'Transparência do traço.'
+};
+const tipEl = document.createElement('div'); tipEl.id = 'tip'; tipEl.setAttribute('role', 'tooltip'); document.body.appendChild(tipEl);
+let tipT = 0, tipFor = null;
+function tipSource(el){ if (el.hasAttribute('title')){ el.dataset.tip = el.getAttribute('title'); el.removeAttribute('title'); } return el.dataset.tip || ''; }
+function hideTip(){ clearTimeout(tipT); tipFor = null; tipEl.classList.remove('show'); }
+function showTip(el){
+  const t = tipSource(el); if (!t || !document.body.contains(el)) return;
+  const m = t.match(/^(.*?)\s*\(([^()]*)\)\s*$/), name = m ? m[1] : t, key = m ? m[2] : '';
+  const id = el.id || (el.querySelector('input') && el.querySelector('input').id) || '';
+  const desc = TIP_DESC[id] || TIP_DESC[el.dataset.tool] || '';
+  tipEl.innerHTML = `<b>${name}</b>${key ? `<kbd>${key}</kbd>` : ''}${desc ? `<span>${desc}</span>` : ''}`;
+  const r = el.getBoundingClientRect(), tw = tipEl.offsetWidth, th = tipEl.offsetHeight, g = 10;
+  let x, y;
+  if (el.closest('#rail')){ x = r.right + g; y = r.top + r.height / 2 - th / 2; }
+  else if (el.closest('#obar')){ x = r.left > innerWidth / 2 ? r.left - tw - g : r.right + g; y = r.top + r.height / 2 - th / 2; }
+  else if (el.closest('#bottombar') || el.closest('.panel-foot')){ x = r.left + r.width / 2 - tw / 2; y = r.top - th - g; }
+  else { x = r.left + r.width / 2 - tw / 2; y = r.bottom + g; }
+  tipEl.style.left = clamp(x, 6, innerWidth - tw - 6) + 'px'; tipEl.style.top = clamp(y, 6, innerHeight - th - 6) + 'px';
+  tipEl.classList.add('show');
+}
+document.addEventListener('pointerover', e => {
+  if (e.pointerType === 'touch') return;
+  const el = e.target.closest && e.target.closest('[title],[data-tip]');
+  if (el === tipFor) return; hideTip(); if (!el) return;
+  tipFor = el; tipSource(el); tipT = setTimeout(() => showTip(el), 260);
+});
+document.addEventListener('pointerout', e => { if (tipFor && !(e.relatedTarget && tipFor.contains(e.relatedTarget))) hideTip(); });
+document.addEventListener('pointerdown', hideTip, true);
+window.addEventListener('keydown', hideTip, true); window.addEventListener('blur', hideTip);
+
 /* ---------- ligações ---------- */
 if (API && !OVERLAY){ document.body.classList.add('is-app'); $('#ovBtn').onclick = () => API.startOverlay(); }
 $('#undoBtn').onclick = $('#obUndo').onclick = undo;
@@ -1306,6 +1400,7 @@ document.addEventListener('mousedown', e => { if (e.target.closest('button') && 
 
 /* ---------- início ---------- */
 buildUI();
+if (document.fonts) document.fonts.load('500 40px Poppins').then(() => req(0, 1, 0)).catch(() => {});
 (async () => {
   if (!OVERLAY){
     try { const saved = await DB.get('notebook');

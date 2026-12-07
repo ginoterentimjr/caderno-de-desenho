@@ -1,7 +1,7 @@
 {
   "name": "caderno-de-desenho",
   "productName": "Caderno de Desenho",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Caderno de desenho para mesas digitalizadoras, com sobreposição para desenhar sobre qualquer aplicativo.",
   "author": "Gino Terentim",
   "license": "UNLICENSED",
@@ -19,7 +19,7 @@
     "appId": "com.ginoterentim.caderno",
     "productName": "Caderno de Desenho",
     "artifactName": "Caderno-de-Desenho-${version}-${os}-${arch}.${ext}",
-    "files": ["index.html", "vendor/**", "electron/**", "package.json"],
+    "files": ["index.html", "vendor/**", "fonts/**", "img/**", "electron/**", "package.json"],
     "directories": { "output": "dist", "buildResources": "build" },
     "mac": {
       "target": [{ "target": "dmg", "arch": ["universal"] }],
