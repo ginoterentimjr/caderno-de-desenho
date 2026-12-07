@@ -1,0 +1,34 @@
+{
+  "name": "caderno-de-desenho",
+  "productName": "Caderno de Desenho",
+  "version": "1.0.0",
+  "description": "Caderno de desenho para mesas digitalizadoras, com sobreposição para desenhar sobre qualquer aplicativo.",
+  "author": "Gino Terentim",
+  "license": "UNLICENSED",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist:mac": "electron-builder --mac --publish never",
+    "dist:win": "electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "com.ginoterentim.caderno",
+    "productName": "Caderno de Desenho",
+    "artifactName": "Caderno-de-Desenho-${version}-${os}-${arch}.${ext}",
+    "files": ["index.html", "vendor/**", "electron/**", "package.json"],
+    "directories": { "output": "dist", "buildResources": "build" },
+    "mac": {
+      "target": [{ "target": "dmg", "arch": ["universal"] }],
+      "category": "public.app-category.education",
+      "identity": null,
+      "extendInfo": { "LSUIElement": false }
+    },
+    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }, { "target": "portable", "arch": ["x64"] }] },
+    "portable": { "artifactName": "Caderno-de-Desenho-${version}-portatil.exe" },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "shortcutName": "Caderno de Desenho" }
+  }
+}
