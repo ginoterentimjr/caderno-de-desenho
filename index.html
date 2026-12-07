@@ -33,6 +33,8 @@ button{cursor:pointer}
 .brand-txt i{font-style:normal;font-size:11px;color:var(--muted);margin-top:2px}
 .brand-txt i em{font-style:normal;color:var(--accent);font-weight:500}
 #pageLabel b{color:var(--accent);font-weight:700}
+.proj-btn{margin-left:4px;height:38px}
+.proj-btn svg{stroke-width:2.2}
 .btn .lbl-long{margin-left:-3px}
 .sep{width:1px;height:28px;background:var(--line);flex:none}
 .spacer{flex:1 1 auto;min-width:4px}
@@ -185,6 +187,8 @@ body:not(.is-app) .app-only{display:none!important}
 .modal-body a{color:var(--accent2)}
 body.overlay-mode .web-only{display:none!important}
 @media (max-width:1600px){ .brand-txt{display:none} }
+@media (max-width:1420px){ #customSw{display:none} #topbar .sep{margin:0 -2px} .size-btn{width:30px} }
+@media (max-width:1500px){ #opGroup span{display:none} .slider input[type=range]{width:72px} #topbar{gap:7px} }
 @media (max-width:1500px){ #saveInfo{display:none} #title{width:170px} .btn .lbl-long{display:none} }
 @media (max-width:1280px){ .slider input[type=range]{width:70px} #title{width:130px} .hide-sm{display:none!important} #penTxt{display:none} }
 </style>
@@ -210,11 +214,10 @@ body.overlay-mode .web-only{display:none!important}
       <button class="icon-btn app-only" id="ovBtn" data-icon="screen" title="Desenhar sobre outros aplicativos (Ctrl+Alt+D)"></button>
       <button class="icon-btn" id="imgBtn" data-icon="image" title="Inserir imagem (Ctrl+V)"></button>
       <button class="icon-btn" id="pdfBtn" data-icon="pdf" title="Importar PDF ou slides para anotar"></button>
-      <button class="icon-btn" id="clearBtn" data-icon="clear" title="Limpar a página (Delete)"></button>
       <button class="icon-btn" id="menuBtn" data-icon="download" title="Exportar, salvar e abrir (Ctrl+S)"></button>
       <button class="icon-btn" id="setBtn" data-icon="gear" title="Configurações da caneta"></button>
       <button class="icon-btn" id="helpBtn" data-icon="help" title="Ajuda e atalhos (?)"></button>
-      <button class="icon-btn" id="fsBtn" data-icon="full" title="Tela cheia (F)"></button>
+      <button class="btn primary proj-btn" id="fsBtn" data-icon="full" title="Projetar em tela cheia (F)">Projetar</button>
       <button class="icon-btn" id="hideBtn" data-icon="present" title="Modo apresentação (Tab)"></button>
     </div>
   </header>
@@ -269,7 +272,7 @@ body.overlay-mode .web-only{display:none!important}
     <button class="icon-btn" id="obPrev" data-icon="left" title="Página anterior"></button>
     <button class="icon-btn" id="obNext" data-icon="right" title="Próxima página"></button>
   </div>
-  <button class="ob-wide web-only" id="obShow" data-icon="bars" title="Mostrar as barras (Tab)">Barras</button>
+  <button class="ob-wide web-only" id="obShow" data-icon="bars" title="Mostrar as barras (Tab)"><span id="obShowTxt">Barras</span></button>
   <div class="ob-grid overlay-only">
     <button class="icon-btn" id="obScreen" data-icon="screen" title="Levar a sobreposição para a outra tela"></button>
     <button class="icon-btn" id="obBook" data-icon="book" title="Abrir o caderno"></button>
@@ -1182,7 +1185,7 @@ window.addEventListener('keydown', e => {
     case 'Delete': case 'Backspace': e.preventDefault(); if (e.shiftKey && !OVERLAY) delPage(); else clearPage(); break;
     case 'Tab': e.preventDefault(); if (!OVERLAY) toggleUI(); break;
     case ' ': e.preventDefault(); if (!spaceHeld){ spaceHeld = true; updCursorClass(); req(0, 0, 1); } break;
-    case 'Escape': if (shapeMenuOpen) closeShapeMenu(); else if (openModal) openModal.close(null); else if (menuOpen) closeMenu(); else if (panelOpen) togglePanel(false); else if (OVERLAY) setOverlayMode('interact'); else if (document.body.classList.contains('ui-hidden')) toggleUI(); break;
+    case 'Escape': if (shapeMenuOpen) closeShapeMenu(); else if (openModal) openModal.close(null); else if (menuOpen) closeMenu(); else if (panelOpen) togglePanel(false); else if (OVERLAY) setOverlayMode('interact'); else if (projecting()) endProjection(); else if (document.body.classList.contains('ui-hidden')) toggleUI(); break;
     case '?': showHelp(); break;
     case '+': case '=': zoomAt(W / 2, H / 2, 1.2); break;
     case '-': zoomAt(W / 2, H / 2, 1 / 1.2); break;
@@ -1362,7 +1365,7 @@ function showHelp(){
     <h3>Páginas e visualização</h3><div class="keys">
     ${K('PageDown →','Próxima página')}${K('PageUp ←','Página anterior')}${K('N','Nova página')}${K('D','Duplicar página')}
     ${K('Delete','Limpar a página')}${K('Shift+Delete','Excluir a página')}${K('G','Trocar o fundo')}${K('Ctrl+Z','Desfazer')}
-    ${K('Ctrl+Y','Refazer')}${K('Ctrl+roda','Aproximar e afastar')}${K('0','Ajustar à tela')}${K('F','Tela cheia')}
+    ${K('Ctrl+Y','Refazer')}${K('Ctrl+roda','Aproximar e afastar')}${K('0','Ajustar à tela')}${K('F','Projetar em tela cheia')}${K('Esc','Sair da projeção')}
     ${K('Tab','Modo apresentação')}${K('Ctrl+S','Salvar arquivo')}</div>
     <h3>Recursos de desenho</h3><table class="tbl">
     <tr><td>Linha perfeita</td><td>Ao terminar um traço, mantenha a caneta parada por meio segundo: o traço se transforma em linha reta, que você ainda pode ajustar antes de levantar a caneta.</td></tr>
@@ -1404,8 +1407,23 @@ function showSettings(){
       b('#sTouch', 'change', t => st.touchDraw = t.checked);
     }});
 }
-function toggleFull(){ if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => toast('A tela cheia não está disponível nesta janela.')); }
-function toggleUI(){ const h = document.body.classList.toggle('ui-hidden'); $('#obar').classList.toggle('hidden', !h); }
+/* projetar: tela cheia com só o quadro e a barra lateral compacta; Esc volta ao caderno */
+const projecting = () => document.body.classList.contains('projecting');
+function startProjection(){
+  commitText(); closeMenu(); closeShapeMenu(); togglePanel(false);
+  document.body.classList.add('ui-hidden', 'projecting'); $('#obar').classList.remove('hidden'); V.fit = true; $('#obShowTxt').textContent = 'Sair (Esc)';
+  const fs = document.documentElement.requestFullscreen ? document.documentElement.requestFullscreen() : Promise.reject();
+  fs.then(() => toast('Projetando em tela cheia. Esc volta ao caderno; Tab mostra ou esconde a barra lateral.', null, null, 4500))
+    .catch(() => toast('Esta janela não permite tela cheia: as barras foram ocultadas. Esc volta ao caderno.', null, null, 5000));
+}
+function endProjection(){
+  document.body.classList.remove('ui-hidden', 'projecting'); $('#obar').classList.add('hidden'); $('#obShowTxt').textContent = 'Barras';
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  V.fit = true;
+}
+function toggleFull(){ projecting() ? endProjection() : startProjection(); }
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && projecting()) endProjection(); });
+function toggleUI(){ if (projecting()){ $('#obar').classList.toggle('hidden'); return; } const h = document.body.classList.toggle('ui-hidden'); $('#obar').classList.toggle('hidden', !h); }
 
 /* ---------- barra lateral compacta ---------- */
 (function obarDrag(){
@@ -1477,7 +1495,7 @@ const TIP_DESC = {
   menuBtn:'Página em PNG, caderno inteiro em PDF, salvar e abrir o arquivo do caderno.',
   setBtn:'Pressão, estabilizador, botões da caneta e fundo das novas páginas.',
   helpBtn:'Todos os atalhos e a configuração da Huion Kamvas Pro 13.',
-  fsBtn:'Ocupa a tela inteira. Pressione de novo para sair.',
+  fsBtn:'Tela cheia só com o quadro, sem o navegador, e a barra lateral compacta para desenhar. Esc volta ao caderno.',
   hideBtn:'Esconde as barras e deixa só a barra lateral compacta.',
   ovBtn:'Abre uma camada transparente sobre o PowerPoint, o PDF ou qualquer programa.',
   prevBtn:'Volta para a página anterior.', nextBtn:'Avança para a próxima página.',
@@ -1531,14 +1549,14 @@ if (API && !OVERLAY){ document.body.classList.add('is-app'); $('#ovBtn').onclick
 $('#undoBtn').onclick = $('#obUndo').onclick = undo;
 $('#redoBtn').onclick = $('#obRedo').onclick = redo;
 $('#obClear').onclick = () => clearPage();
-$('#clearBtn').onclick = clearPage;
 $('#imgBtn').onclick = () => $('#fileImg').click();
 $('#pdfBtn').onclick = () => $('#filePdf').click();
 $('#menuBtn').onclick = e => menuOpen ? closeMenu() : openMenu(e.currentTarget);
 $('#setBtn').onclick = showSettings;
 $('#helpBtn').onclick = showHelp;
 $('#fsBtn').onclick = toggleFull;
-$('#hideBtn').onclick = $('#obShow').onclick = toggleUI;
+$('#hideBtn').onclick = toggleUI;
+$('#obShow').onclick = () => projecting() ? endProjection() : toggleUI();
 $('#prevBtn').onclick = $('#obPrev').onclick = () => goPage(NB.cur - 1);
 $('#nextBtn').onclick = $('#obNext').onclick = () => goPage(NB.cur + 1);
 $('#addBtn').onclick = addPage;
