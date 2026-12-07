@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Caderno de Desenho v1.1 · Gino Terentim</title>
+<title>Caderno de Desenho v1.2 · Gino Terentim</title>
 <link rel="icon" type="image/png" href="img/favicon-32.png">
 <style>
 @font-face{font-family:"Poppins";src:url(fonts/Poppins-Regular.ttf) format("truetype");font-weight:400;font-display:swap}
@@ -132,6 +132,16 @@ kbd{background:var(--chrome3);border:1px solid var(--line);border-bottom-width:2
 .tbl{width:100%;border-collapse:collapse;font-size:13.5px}
 .tbl td{padding:7px 6px;border-bottom:1px solid #2a2e37;vertical-align:top}
 .tbl td:first-child{color:var(--bright);font-weight:700;white-space:nowrap;width:30%}
+#shapeMenu{position:fixed;z-index:26;background:rgba(27,21,18,.98);border:1px solid var(--line);border-radius:14px;padding:12px;width:262px;box-shadow:0 16px 40px rgba(0,0,0,.5)}
+.sm-head{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);margin:0 2px 10px}
+.sm-head::after{content:'';flex:1;height:1px;background:rgba(201,162,77,.35)}
+.sm-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.sm-grid .icon-btn{width:44px;height:44px}
+.sm-fill{display:flex;gap:6px;margin-top:10px}
+.sm-fill .btn{flex:1;justify-content:center}
+.sm-fill .btn.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.sm-hint{font-size:11.5px;color:var(--muted);margin-top:8px;line-height:1.4}
+.icon-btn.has-menu::after{content:'';position:absolute;right:4px;bottom:4px;border:3.5px solid transparent;border-right-color:currentColor;border-bottom-color:currentColor;opacity:.7}
 #tip{position:fixed;z-index:80;pointer-events:none;opacity:0;transform:translateY(3px);transition:opacity .12s ease,transform .12s ease;background:#120E0C;color:var(--text);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:9px;padding:8px 11px;max-width:300px;font-size:13px;line-height:1.4;box-shadow:0 10px 26px rgba(0,0,0,.45)}
 #tip.show{opacity:1;transform:none}
 #tip b{color:var(--bright);font-weight:700}
@@ -261,6 +271,7 @@ body.overlay-mode .web-only{display:none!important}
 </div>
 
 <div id="menu" class="popover hidden" role="menu"></div>
+<div id="shapeMenu" class="hidden" role="menu" aria-label="Formas geométricas"></div>
 <div id="toast" role="status"></div>
 <input type="file" id="fileImg" accept="image/*" class="hidden">
 <input type="file" id="filePdf" accept="application/pdf,image/*" class="hidden" multiple>
@@ -271,7 +282,7 @@ body.overlay-mode .web-only{display:none!important}
 /* =========================================================
    Caderno de Desenho v1.0 · Gino Terentim · Rethinking Learning
    ========================================================= */
-const VERSION = '1.1';
+const VERSION = '1.2';
 const API = window.caderno || null;                     // presente no aplicativo instalado
 const OVERLAY = new URLSearchParams(location.search).get('mode') === 'overlay';
 let PW = 1920, PH = 1080;                               // página em 16:9 (sobreposição usa o tamanho da tela)
@@ -286,6 +297,8 @@ const ICONS = {
   pen:'<path d="M4 20l1-4.2L15.6 5.2a2 2 0 012.8 0l.4.4a2 2 0 010 2.8L8.2 19 4 20z"/><path d="M14 7l3 3"/>',
   hl:'<path d="M15.5 4.5l4 4-8 8H8v-3.5l7.5-8.5z"/><path d="M8 16.5L5 19.5h5"/><path d="M4 21h16" opacity=".55"/>',
   eraser:'<path d="M7.5 20l-3.8-3.8a1.6 1.6 0 010-2.3L13.6 4a1.6 1.6 0 012.3 0l4.1 4.1a1.6 1.6 0 010 2.3L10.2 20H7.5z"/><path d="M9 9.5l5.5 5.5"/><path d="M12 20h8"/>',
+  selErase:'<rect x="3.5" y="4.5" width="17" height="14" rx="1.5" stroke-dasharray="3 2.4"/><path d="M9.5 9l5 5M14.5 9l-5 5"/>',
+  clearAll:'<path d="M20 3l-7.2 7.2"/><path d="M10.6 9l4.4 4.4-2.6 6.6H5.5L3.5 17.4z"/><path d="M7 13.5l3.5 3.5M5.6 15.6l2.2 2.2"/>',
   strokeEraser:'<path d="M3 15c3-7 5 1 8-4s5-4 6-6"/><path d="M14 14l6 6M20 14l-6 6"/>',
   line:'<path d="M5 19L19 5"/>',
   arrow:'<path d="M5 19L18 6"/><path d="M10 5h9v9"/>',
@@ -328,14 +341,65 @@ document.querySelectorAll('[data-icon]').forEach(el => el.insertAdjacentHTML('af
 $('#obHandle').innerHTML = '<img src="img/logo-gt-mark.png" alt="">' + svg(ICONS.grip);
 
 /* ---------- definições ---------- */
-const TOOLS = [
-  ['pen','Caneta','B'],['hl','Marca-texto','M'],['eraser','Borracha','E'],['strokeEraser','Borracha de traço inteiro','X'],
-  ['line','Linha reta','L'],['arrow','Seta','A'],['rect','Retângulo','R'],['ellipse','Elipse','O'],
-  ['text','Texto','T'],['laser','Apontador laser','P'],['hand','Mover a página','H']
+const TOOLDEF = {
+  pen:['Caneta','B'], hl:['Marca-texto','M'], eraser:['Borracha','E'], strokeEraser:['Borracha de traço inteiro','X'],
+  selErase:['Apagar seleção','S'], clearAll:['Apagar tudo','Delete'], shape:['Formas geométricas','L · A · R · O'],
+  text:['Texto','T'], laser:['Apontador laser','P'], hand:['Mover a página','H']
+};
+const RAIL = ['pen','hl','|','eraser','strokeEraser','selErase','clearAll','|','shape','text','laser','hand'];
+/* formas: linhas usam os dois pontos; as demais ocupam a caixa arrastada. r = proporção fixa (largura/altura) */
+const SHAPES = [
+  {k:'line',n:'Linha reta',key:'L'}, {k:'arrow',n:'Seta',key:'A'}, {k:'arrow2',n:'Seta dupla'},
+  {k:'rect',n:'Retângulo',key:'R'}, {k:'square',n:'Quadrado',r:1}, {k:'rrect',n:'Retângulo arredondado'},
+  {k:'ellipse',n:'Elipse',key:'O'}, {k:'circle',n:'Círculo',r:1},
+  {k:'tri',n:'Triângulo'}, {k:'rtri',n:'Triângulo retângulo'},
+  {k:'diamond',n:'Losango'}, {k:'diamondSq',n:'Losango regular',r:1}, {k:'diamondTall',n:'Losango alongado',r:.62}, {k:'diamondWide',n:'Losango largo',r:1.6},
+  {k:'para',n:'Paralelogramo'}, {k:'trap',n:'Trapézio'},
+  {k:'pent',n:'Pentágono',reg:[5,0]}, {k:'hex',n:'Hexágono',reg:[6,0]}, {k:'hexFlat',n:'Hexágono deitado',reg:[6,0,30]}, {k:'oct',n:'Octógono',reg:[8,0,22.5]},
+  {k:'star5',n:'Estrela de cinco pontas',reg:[5,.382]}, {k:'star6',n:'Estrela de seis pontas',reg:[6,.5]}, {k:'star8',n:'Estrela de oito pontas',reg:[8,.5]},
+  {k:'cross',n:'Cruz',r:1}, {k:'balloon',n:'Balão de fala'}
 ];
+const SHAPE = Object.fromEntries(SHAPES.map(x => [x.k, x]));
+const LINE_KINDS = ['line','arrow','arrow2'];
+function regUnit(n, inner, rot = 0){
+  const pts = [], m = inner ? n * 2 : n;
+  for (let i = 0; i < m; i++){ const a = (-90 + rot + 360 * i / m) * Math.PI / 180, r = inner && i % 2 ? inner : 1; pts.push([Math.cos(a) * r, Math.sin(a) * r]); }
+  const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0, h = Math.max(...ys) - y0;
+  return {pts:pts.map(q => [(q[0] - x0) / w, (q[1] - y0) / h]), ratio:w / h};
+}
+SHAPES.forEach(x => { if (x.reg){ const u = regUnit(...x.reg); x.unit = u.pts; x.r = u.ratio; } });
+const UNIT = {
+  tri:[[.5,0],[1,1],[0,1]], rtri:[[0,0],[1,1],[0,1]], diamond:[[.5,0],[1,.5],[.5,1],[0,.5]],
+  para:[[.24,0],[1,0],[.76,1],[0,1]], trap:[[.22,0],[.78,0],[1,1],[0,1]],
+  cross:[[.34,0],[.66,0],[.66,.34],[1,.34],[1,.66],[.66,.66],[.66,1],[.34,1],[.34,.66],[0,.66],[0,.34],[.34,.34]]
+};
+UNIT.diamondSq = UNIT.diamondTall = UNIT.diamondWide = UNIT.diamond;
+/* comandos de desenho no retângulo (x, y, w, h): servem ao canvas e aos ícones */
+function shapeCmds(k, x, y, w, h){
+  const S_ = SHAPE[k] || {}, poly = S_.unit || UNIT[k];
+  if (poly) return [...poly.map((q, i) => [i ? 'L' : 'M', x + q[0] * w, y + q[1] * h]), ['Z']];
+  if (k === 'rect' || k === 'square') return [['M',x,y],['L',x+w,y],['L',x+w,y+h],['L',x,y+h],['Z']];
+  if (k === 'ellipse' || k === 'circle') return [['E', x + w/2, y + h/2, w/2, h/2]];
+  const rr = (X, Y, W, H, r, tail) => { r = Math.min(r, W/2, H/2); const c = [['M',X+r,Y],['L',X+W-r,Y],['Q',X+W,Y,X+W,Y+r],['L',X+W,Y+H-r],['Q',X+W,Y+H,X+W-r,Y+H]];
+    if (tail) c.push(['L',X+W*.42,Y+H],['L',X+W*.14,y+h],['L',X+W*.24,Y+H]);
+    c.push(['L',X+r,Y+H],['Q',X,Y+H,X,Y+H-r],['L',X,Y+r],['Q',X,Y,X+r,Y],['Z']); return c; };
+  if (k === 'rrect') return rr(x, y, w, h, Math.min(w, h) * .2);
+  if (k === 'balloon') return rr(x, y, w, h * .76, Math.min(w, h * .76) * .22, true);
+  return [['M',x,y],['L',x+w,y],['L',x+w,y+h],['L',x,y+h],['Z']];
+}
+function cmdsToPath(cm){ const p = new Path2D(); for (const c of cm){ if (c[0] === 'M') p.moveTo(c[1], c[2]); else if (c[0] === 'L') p.lineTo(c[1], c[2]); else if (c[0] === 'Q') p.quadraticCurveTo(c[1], c[2], c[3], c[4]); else if (c[0] === 'Z') p.closePath(); else if (c[0] === 'E'){ p.moveTo(c[1] + Math.abs(c[3]), c[2]); p.ellipse(c[1], c[2], Math.abs(c[3]) || .1, Math.abs(c[4]) || .1, 0, 0, Math.PI * 2); } } return p; }
+function cmdsToD(cm){ const f = v => Math.round(v * 100) / 100; return cm.map(c => c[0] === 'E' ? `M${f(c[1]-c[3])} ${f(c[2])}a${f(c[3])} ${f(c[4])} 0 1 0 ${f(2*c[3])} 0a${f(c[3])} ${f(c[4])} 0 1 0 ${f(-2*c[3])} 0` : c[0] === 'Z' ? 'Z' : c[0] + c.slice(1).map(f).join(' ')).join(''); }
+function shapeIcon(k){
+  if (k === 'line') return ICONS.line; if (k === 'arrow') return ICONS.arrow;
+  if (k === 'arrow2') return '<path d="M6 18L18 6"/><path d="M6 12.5V18h5.5M12.5 6H18v5.5"/>';
+  const def = {rect:[18,13], rrect:[18,13], ellipse:[18,13], tri:[18,16], rtri:[17,17], diamond:[15,18], para:[19,12], trap:[19,13], balloon:[18,17]}[k];
+  let w = 18, h = 18; const r = (SHAPE[k] || {}).r;
+  if (def){ [w, h] = def; } else if (r){ if (r >= 1){ w = 18; h = 18 / r; } else { h = 18; w = 18 * r; } }
+  return `<path d="${cmdsToD(shapeCmds(k, 12 - w/2, 12 - h/2, w, h))}"/>`;
+}
 const COLORS = ['#1a1a1a','#ffffff','#1e5bd8','#d62828','#1f9d55','#E5662C','#7b3fbf','#f2c80f'];
 const COLOR_NAMES = ['Preto','Branco','Azul','Vermelho','Verde','Laranja','Roxo','Amarelo'];
-const SKEY = {pen:'pen',hl:'hl',eraser:'eraser',strokeEraser:'eraser',line:'shape',arrow:'shape',rect:'shape',ellipse:'shape',text:'text',laser:'laser'};
+const SKEY = {pen:'pen',hl:'hl',eraser:'eraser',strokeEraser:'eraser',selErase:'eraser',shape:'shape',text:'text',laser:'laser'};
 const PRESETS = {pen:[2,4,8,16],hl:[14,28,44,70],eraser:[14,36,70,140],shape:[2,4,8,14],text:[28,40,60,96],laser:[8,12,18,26]};
 const SMAX = {pen:60,hl:140,eraser:260,shape:40,text:180,laser:40};
 const BGS = {
@@ -350,7 +414,7 @@ const BGS = {
 
 /* ---------- estado ---------- */
 const S = {
-  tool:'pen', lastDraw:'pen', prevTool:'pen',
+  tool:'pen', lastDraw:'pen', prevTool:'pen', shapeKind:'rect',
   color:'#1a1a1a', hlColor:'#f2c80f', custom:'#0f766e',
   size:{pen:4,hl:28,eraser:36,shape:4,text:40,laser:12},
   op:{pen:1,hl:.4,shape:1,text:1},
@@ -358,8 +422,8 @@ const S = {
 };
 try { const p = JSON.parse(localStorage.getItem('caderno-prefs') || 'null');
   if (p) { Object.assign(S.size, p.size||{}); Object.assign(S.op, p.op||{}); Object.assign(S.settings, p.settings||{});
-    ['color','hlColor','custom'].forEach(k => p[k] && (S[k] = p[k])); } } catch(e) {}
-function savePrefs(){ try{ localStorage.setItem('caderno-prefs', JSON.stringify({size:S.size,op:S.op,settings:S.settings,color:S.color,hlColor:S.hlColor,custom:S.custom})); }catch(e){} }
+    ['color','hlColor','custom'].forEach(k => p[k] && (S[k] = p[k])); if (p.shapeKind && SHAPE[p.shapeKind]) S.shapeKind = p.shapeKind; } } catch(e) {}
+function savePrefs(){ try{ localStorage.setItem('caderno-prefs', JSON.stringify({size:S.size,op:S.op,settings:S.settings,color:S.color,hlColor:S.hlColor,custom:S.custom,shapeKind:S.shapeKind})); }catch(e){} }
 
 const newPage = bg => ({id:uid(), bg: bg || S.settings.defaultBg, items:[]});
 let NB = {v:1, title:'Caderno sem título', pages:[newPage()], cur:0};
@@ -477,7 +541,8 @@ function drawItem(c, it){
     case 'erase': c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000'; c.fill(penPath(it)); break;
     case 'hl': c.globalCompositeOperation = 'multiply'; c.globalAlpha = it.o ?? .4; c.strokeStyle = it.c; c.lineWidth = it.w;
       c.lineCap = 'round'; c.lineJoin = 'round'; c.stroke(hlPath(it)); break;
-    case 'line': case 'arrow': case 'rect': case 'ellipse': drawShape(c, it); break;
+    case 'line': case 'arrow': case 'arrow2': case 'rect': case 'ellipse': case 'shape': drawShape(c, it); break;
+    case 'eraseArea': c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000'; c.fill(areaPath(it)); break;
     case 'text': c.globalAlpha = it.o ?? 1; c.fillStyle = it.c; c.font = `500 ${it.fs}px ${FONT}`; c.textBaseline = 'top';
       it.s.split('\n').forEach((ln, i) => c.fillText(ln, it.x, it.y + i * it.fs * 1.25)); break;
     case 'img': { const im = getImg(it.src); if (im && im.complete && im.naturalWidth) c.drawImage(im, it.x, it.y, it.w, it.h); break; }
@@ -487,19 +552,36 @@ function drawItem(c, it){
 function drawShape(c, it){
   const [x1, y1, x2, y2] = it.a;
   c.globalAlpha = it.o ?? 1; c.strokeStyle = it.c; c.fillStyle = it.c; c.lineWidth = it.w; c.lineCap = 'round'; c.lineJoin = 'round';
-  if (it.t === 'line' || it.t === 'arrow'){
+  if (it.t === 'line' || it.t === 'arrow' || it.t === 'arrow2'){
     const ang = Math.atan2(y2 - y1, x2 - x1), L = Math.max(18, it.w * 4.2), len = Math.hypot(x2 - x1, y2 - y1);
-    const cut = it.t === 'arrow' ? Math.min(L * .7, len) : 0;
-    c.beginPath(); c.moveTo(x1, y1); c.lineTo(x2 - Math.cos(ang) * cut, y2 - Math.sin(ang) * cut); c.stroke();
-    if (it.t === 'arrow'){ const sp = .42; c.beginPath(); c.moveTo(x2, y2);
-      c.lineTo(x2 - L * Math.cos(ang - sp), y2 - L * Math.sin(ang - sp)); c.lineTo(x2 - L * Math.cos(ang + sp), y2 - L * Math.sin(ang + sp)); c.closePath(); c.fill(); }
+    const cut = it.t !== 'line' ? Math.min(L * .7, len / 2) : 0, cut0 = it.t === 'arrow2' ? cut : 0;
+    c.beginPath(); c.moveTo(x1 + Math.cos(ang) * cut0, y1 + Math.sin(ang) * cut0); c.lineTo(x2 - Math.cos(ang) * cut, y2 - Math.sin(ang) * cut); c.stroke();
+    const head = (hx, hy, a) => { const sp = .42; c.beginPath(); c.moveTo(hx, hy);
+      c.lineTo(hx - L * Math.cos(a - sp), hy - L * Math.sin(a - sp)); c.lineTo(hx - L * Math.cos(a + sp), hy - L * Math.sin(a + sp)); c.closePath(); c.fill(); };
+    if (it.t !== 'line') head(x2, y2, ang);
+    if (it.t === 'arrow2') head(x1, y1, ang + Math.PI);
     return;
+  }
+  if (it.t === 'shape'){
+    const pth = shapePath(it);
+    if (it.f){ c.save(); c.globalAlpha *= .22; c.fill(pth); c.restore(); }
+    c.stroke(pth); return;
   }
   c.beginPath();
   if (it.t === 'rect') c.rect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
   else c.ellipse((x1 + x2) / 2, (y1 + y2) / 2, Math.abs(x2 - x1) / 2 || .1, Math.abs(y2 - y1) / 2 || .1, 0, 0, Math.PI * 2);
   if (it.f){ c.save(); c.globalAlpha *= .22; c.fill(); c.restore(); }
   c.stroke();
+}
+function shapePath(it){
+  let p = pathCache.get(it);
+  if (!p){ const [x1, y1, x2, y2] = it.a; p = cmdsToPath(shapeCmds(it.k, Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1))); pathCache.set(it, p); }
+  return p;
+}
+function areaPath(it){
+  let p = pathCache.get(it);
+  if (!p){ p = new Path2D(); it.p.forEach((q, i) => i ? p.lineTo(q[0], q[1]) : p.moveTo(q[0], q[1])); p.closePath(); pathCache.set(it, p); }
+  return p;
 }
 const imgCache = new Map();
 function getImg(src){
@@ -527,7 +609,8 @@ function renderFx(){
   if (g){
     c.save(); c.beginPath(); c.rect(0, 0, PW, PH); c.clip();
     if (g.tool === 'pen' && g.snap) drawItem(c, snapItem());
-    else if (['line','arrow','rect','ellipse'].includes(g.tool) && g.end) drawItem(c, shapeItem());
+    else if (g.tool === 'shape' && g.end) drawItem(c, shapeItem());
+    else if (g.tool === 'selErase' && g.sel && g.sel.length > 1) drawSelection(c);
     else if (g.tool === 'pen' && g.pred && g.pred.length && g.it.p.length){
       const last = g.it.p[g.it.p.length - 1], pts = [last, ...g.pred]; const p = new Path2D();
       for (let i = 1; i < pts.length; i++) addDisc(p, pts, i);
@@ -561,7 +644,7 @@ function renderFx(){
     else if (eff === 'hl') rad = S.size.hl / 2 * V.s;
     else if (eff === 'eraser') rad = S.size.eraser / 2 * V.s;
     else if (eff === 'strokeEraser'){ rad = S.size.eraser / 2 * V.s; dashed = true; }
-    else if (['line','arrow','rect','ellipse'].includes(eff)) cross = true;
+    else if (eff === 'shape' || eff === 'selErase') cross = true;
     if (cross || (rad && rad < 3 && !(g && eff === 'pen'))){
       c.lineWidth = 3; c.strokeStyle = 'rgba(255,255,255,.9)'; c.beginPath(); c.moveTo(x - 8, y); c.lineTo(x + 8, y); c.moveTo(x, y - 8); c.lineTo(x, y + 8); c.stroke();
       c.lineWidth = 1.2; c.strokeStyle = '#111'; c.stroke();
@@ -572,6 +655,18 @@ function renderFx(){
       if (eff === 'pen' || eff === 'hl'){ c.fillStyle = eff === 'hl' ? S.hlColor : S.color; c.beginPath(); c.arc(x, y, 1.8, 0, 7); c.fill(); }
     }
   }
+}
+
+function selPolygon(G){
+  const pts = G.sel, a = pts[0], b = pts[pts.length - 1]; let len = 0;
+  for (let i = 1; i < pts.length; i++) len += Math.hypot(pts[i][0] - pts[i-1][0], pts[i][1] - pts[i-1][1]);
+  const lasso = len * V.s > 90 && len > 2.2 * Math.hypot(b[0] - a[0], b[1] - a[1]) && pts.length > 8;
+  if (lasso) return {lasso, pts};
+  return {lasso, pts:[[a[0], a[1]], [b[0], a[1]], [b[0], b[1]], [a[0], b[1]]]};
+}
+function drawSelection(c){
+  const {pts} = selPolygon(g); c.save(); c.beginPath(); pts.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); c.closePath();
+  c.fillStyle = 'rgba(229,102,44,.12)'; c.fill(); c.setLineDash([8 / V.s, 6 / V.s]); c.lineWidth = 2 / V.s; c.strokeStyle = '#E5662C'; c.stroke(); c.restore();
 }
 
 /* ---------- histórico ---------- */
@@ -591,16 +686,31 @@ function clearPage(){
 function setTool(t){
   if (t === S.tool) return;
   commitText();
-  if (!['eraser','strokeEraser','hand','laser'].includes(S.tool)) S.prevTool = S.tool;
+  if (!['eraser','strokeEraser','selErase','hand','laser'].includes(S.tool)) S.prevTool = S.tool;
   S.tool = t;
-  if (['pen','hl','line','arrow','rect','ellipse','text'].includes(t)) S.lastDraw = t;
+  if (['pen','hl','shape','text'].includes(t)) S.lastDraw = t;
   updToolUI(); req(0,0,1);
 }
+function setShape(k){ S.shapeKind = k; savePrefs(); updShapeBtn(); if (S.tool !== 'shape') setTool('shape'); req(0, 0, 1); }
+function updShapeBtn(){
+  const sh = SHAPE[S.shapeKind] || SHAPE.rect;
+  document.querySelectorAll('[data-tool="shape"]').forEach(b => { b.innerHTML = svg(shapeIcon(sh.k)); b.removeAttribute('title'); b.dataset.tip = `Formas geométricas: ${sh.n} (L · A · R · O)`; });
+  document.querySelectorAll('#shapeMenu [data-kind]').forEach(b => b.classList.toggle('active', b.dataset.kind === sh.k));
+  document.querySelectorAll('#shapeMenu [data-fill]').forEach(b => b.classList.toggle('active', (b.dataset.fill === '1') === !!S.settings.fill));
+}
+let shapeMenuOpen = false;
+function openShapeMenu(anchor){
+  const m = $('#shapeMenu'); m.classList.remove('hidden'); shapeMenuOpen = true; updShapeBtn();
+  const r = anchor.getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
+  let x = r.left > innerWidth / 2 ? r.left - mw - 10 : r.right + 10, y = r.top - 10;
+  m.style.left = clamp(x, 6, innerWidth - mw - 6) + 'px'; m.style.top = clamp(y, 6, innerHeight - mh - 6) + 'px';
+}
+function closeShapeMenu(){ $('#shapeMenu').classList.add('hidden'); shapeMenuOpen = false; }
 function toggleTool(t){ setTool(S.tool === t ? (S.prevTool || 'pen') : t); }
 const sk = () => SKEY[S.tool] || 'pen';
 function setSize(v){ const k = sk(); S.size[k] = clamp(Math.round(v), 1, SMAX[k]); updSizeUI(); savePrefs(); req(0,0,1); }
 function setColor(c){
-  if (['eraser','strokeEraser','hand','laser'].includes(S.tool)) setTool(S.lastDraw || 'pen');
+  if (['eraser','strokeEraser','selErase','hand','laser'].includes(S.tool)) setTool(S.lastDraw || 'pen');
   if (S.tool === 'hl') S.hlColor = c; else S.color = c;
   updColorUI(); savePrefs(); req(0,0,1);
   if (textEd.style.display === 'block') { textEd.style.color = c; textEd.focus(); }
@@ -610,12 +720,27 @@ const curColor = () => S.tool === 'hl' ? S.hlColor : S.color;
 /* ---------- interface ---------- */
 function buildUI(){
   const rail = $('#rail'), ob = $('#obTools');
-  TOOLS.forEach(([id, name, key], i) => {
-    const b = `<button class="icon-btn" data-tool="${id}" title="${name} (${key})" aria-label="${name}">${svg(ICONS[id])}</button>`;
-    rail.insertAdjacentHTML('beforeend', b + (i === 3 || i === 7 ? '<div class="rsep"></div>' : ''));
-    if (id !== 'hand' || !OVERLAY) ob.insertAdjacentHTML('beforeend', b);
+  RAIL.forEach(id => {
+    if (id === '|'){ rail.insertAdjacentHTML('beforeend', '<div class="rsep"></div>'); return; }
+    const [name, key] = TOOLDEF[id];
+    const attr = id === 'clearAll' ? 'data-act="clearAll"' : `data-tool="${id}"`;
+    const b = `<button class="icon-btn${id === 'shape' ? ' has-menu' : ''}" ${attr} title="${name} (${key})" aria-label="${name}">${svg(ICONS[id] || '')}</button>`;
+    rail.insertAdjacentHTML('beforeend', b);
+    if (id !== 'clearAll' && (id !== 'hand' || !OVERLAY)) ob.insertAdjacentHTML('beforeend', b);
   });
-  document.querySelectorAll('[data-tool]').forEach(b => b.addEventListener('click', () => setTool(b.dataset.tool)));
+  document.querySelectorAll('[data-tool]').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.tool === 'shape'){ if (shapeMenuOpen) closeShapeMenu(); else { setTool('shape'); openShapeMenu(b); } }
+    else { closeShapeMenu(); setTool(b.dataset.tool); }
+  }));
+  document.querySelectorAll('[data-act="clearAll"]').forEach(b => b.addEventListener('click', () => { closeShapeMenu(); clearPage(); }));
+  const sm = $('#shapeMenu');
+  sm.innerHTML = `<div class="sm-head">Formas geométricas</div><div class="sm-grid">${SHAPES.map(x => `<button class="icon-btn" data-kind="${x.k}" title="${x.n}${x.key ? ` (${x.key})` : ''}" aria-label="${x.n}">${svg(shapeIcon(x.k))}</button>`).join('')}</div>
+    <div class="sm-fill"><button class="btn small" data-fill="0">Contorno</button><button class="btn small" data-fill="1">Preenchida</button></div>
+    <div class="sm-hint">Shift mantém as proporções. Linhas e setas andam de 15 em 15 graus.</div>`;
+  sm.querySelectorAll('[data-kind]').forEach(b => b.addEventListener('click', () => { setShape(b.dataset.kind); closeShapeMenu(); }));
+  sm.querySelectorAll('[data-fill]').forEach(b => b.addEventListener('click', () => { S.settings.fill = b.dataset.fill === '1'; savePrefs(); updShapeBtn(); }));
+  document.addEventListener('pointerdown', e => { if (shapeMenuOpen && !e.target.closest('#shapeMenu') && !e.target.closest('[data-tool="shape"]')) closeShapeMenu(); }, true);
+  updShapeBtn();
   const sw = (c, i, cls='') => `<button class="swatch ${cls}" data-color="${c}" style="background:${c}" title="${COLOR_NAMES[i]} (${i + 1})" aria-label="${COLOR_NAMES[i]}"></button>`;
   $('#colors').innerHTML = COLORS.map((c, i) => sw(c, i)).join('') +
     `<button class="swatch" id="customSw" data-color="custom" title="Última cor personalizada (9)"></button>` +
@@ -787,7 +912,8 @@ function onDown(e){
     case 'eraser':
       g.it = {t:'erase', p:[]}; g.path = new Path2D(); pathCache.set(g.it, g.path); g.er = S.size.eraser / 2; addErasePt(p.x, p.y); req(0,1,1); break;
     case 'strokeEraser': g.snapDone = false; strokeEraseAlong(p, p); break;
-    case 'line': case 'arrow': case 'rect': case 'ellipse': g.end = p; break;
+    case 'shape': g.kind = S.shapeKind; g.end = p; break;
+    case 'selErase': g.sel = [[p.x, p.y]]; req(0, 0, 1); break;
     case 'laser': laser.push({x:p.x, y:p.y, t:performance.now()}); req(0,0,1); break;
     case 'hand': updCursorClass(); break;
     case 'text': break;
@@ -827,8 +953,8 @@ function step(ev){
       liveX.beginPath(); liveX.moveTo(last[0], last[1]); liveX.lineTo(g.sm.x, g.sm.y); liveX.stroke(); break; }
     case 'eraser': addErasePt(p.x, p.y); req(0, 1, 0); break;
     case 'strokeEraser': strokeEraseAlong(g.last, p); break;
-    case 'line': case 'arrow': g.end = constrainLine(g.start, p, ev.shiftKey); break;
-    case 'rect': case 'ellipse': g.end = ev.shiftKey ? squareOf(g.start, p) : p; break;
+    case 'shape': g.end = LINE_KINDS.includes(g.kind) ? constrainLine(g.start, p, ev.shiftKey) : boxEnd(g.kind, g.start, p, ev.shiftKey); break;
+    case 'selErase': { const q = g.sel[g.sel.length - 1]; if (Math.hypot(p.x - q[0], p.y - q[1]) * V.s > 2) g.sel.push([r1(p.x), r1(p.y)]); break; }
     case 'laser': laser.push({x:p.x, y:p.y, t:performance.now()}); break;
     case 'hand': V.ox = g.ox0 + (ev.clientX - g.sx); V.oy = g.oy0 + (ev.clientY - g.sy); V.fit = false; req(1, 1, 1); break;
   }
@@ -857,7 +983,16 @@ function armHold(p){
   }, 650);
 }
 function snapItem(){ return {t:'line', c:g.it.c, o:g.it.o, w:r1(g.snapW), a:[g.snapStart.x, g.snapStart.y, g.end.x, g.end.y].map(r1)}; }
-function shapeItem(){ return {t:g.tool, c:S.color, o:S.op.shape, w:S.size.shape, f:(g.tool === 'rect' || g.tool === 'ellipse') && S.settings.fill, a:[g.start.x, g.start.y, g.end.x, g.end.y].map(r1)}; }
+function shapeItem(){
+  const k = g.kind || S.shapeKind, a = [g.start.x, g.start.y, g.end.x, g.end.y].map(r1), base = {c:S.color, o:S.op.shape, w:S.size.shape};
+  if (LINE_KINDS.includes(k) || k === 'rect' || k === 'ellipse') return {t:k, ...base, f:!LINE_KINDS.includes(k) && !!S.settings.fill, a};
+  return {t:'shape', k, ...base, f:!!S.settings.fill, a};
+}
+function boxEnd(k, a, b, shift){
+  let r = (SHAPE[k] || {}).r; if (!r && shift) r = 1; if (!r) return b;
+  const dx = b.x - a.x, dy = b.y - a.y, w = Math.max(Math.abs(dx), Math.abs(dy) * r), h = w / r;
+  return {x:a.x + Math.sign(dx || 1) * w, y:a.y + Math.sign(dy || 1) * h};
+}
 function constrainLine(a, b, on){
   if (!on) return b; const ang = Math.atan2(b.y - a.y, b.x - a.x), st = Math.PI / 12, s = Math.round(ang / st) * st, d = Math.hypot(b.x - a.x, b.y - a.y);
   return {x:a.x + Math.cos(s) * d, y:a.y + Math.sin(s) * d};
@@ -881,8 +1016,12 @@ function onUp(e){
       break;
     case 'hl': g = null; commitItem(G.it); break;
     case 'eraser': g = null; commitItem(G.it); break;
-    case 'line': case 'arrow': case 'rect': case 'ellipse':
+    case 'shape':
       if (G.end && Math.hypot(G.end.x - G.start.x, G.end.y - G.start.y) * V.s > 3) { const it = shapeItem(); g = null; commitItem(it); } break;
+    case 'selErase': if (G.sel.length > 1){
+      const {pts} = selPolygon(G), xs = pts.map(q => q[0]), ys = pts.map(q => q[1]);
+      if ((Math.max(...xs) - Math.min(...xs)) * V.s > 6 && (Math.max(...ys) - Math.min(...ys)) * V.s > 6){
+        g = null; commitItem({t:'eraseArea', p:pts.map(q => [r1(q[0]), r1(q[1])])}); toast('Área apagada.', 'Desfazer', undo); } } break;
     case 'text': g = null; openText(G.start); break;
   }
   g = null; G.pred = null;
@@ -899,7 +1038,7 @@ function bbox(it){
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const add = (x, y, r = 0) => { x0 = Math.min(x0, x - r); y0 = Math.min(y0, y - r); x1 = Math.max(x1, x + r); y1 = Math.max(y1, y + r); };
   if (it.t === 'pen') it.p.forEach(q => add(q[0], q[1], q[2]));
   else if (it.t === 'hl') it.p.forEach(q => add(q[0], q[1], it.w / 2));
-  else if (it.a){ const e = it.w / 2 + (it.t === 'arrow' ? Math.max(18, it.w * 4.2) : 0); add(it.a[0], it.a[1], e); add(it.a[2], it.a[3], e); }
+  else if (it.a){ const e = it.w / 2 + (it.t === 'arrow' || it.t === 'arrow2' ? Math.max(18, it.w * 4.2) : 0); add(it.a[0], it.a[1], e); add(it.a[2], it.a[3], e); }
   else if (it.t === 'text'){ mctx.font = `500 ${it.fs}px ${FONT}`; const ls = it.s.split('\n'); add(it.x, it.y); add(it.x + Math.max(...ls.map(l => mctx.measureText(l).width)), it.y + ls.length * it.fs * 1.25); }
   else if (it.t === 'img'){ add(it.x, it.y); add(it.x + it.w, it.y + it.h); }
   b = [x0, y0, x1, y1]; bboxCache.set(it, b); return b;
@@ -909,7 +1048,7 @@ function segD(px, py, ax, ay, bx, by){
   return Math.hypot(px - ax - t*dx, py - ay - t*dy);
 }
 function hit(it, x, y, R){
-  if (it.t === 'erase') return false;
+  if (it.t === 'erase' || it.t === 'eraseArea') return false;
   const b = bbox(it); if (x < b[0] - R || x > b[2] + R || y < b[1] - R || y > b[3] + R) return false;
   if (it.t === 'pen' || it.t === 'hl'){
     const P = it.p, w = it.t === 'hl' ? it.w / 2 : 0;
@@ -917,6 +1056,9 @@ function hit(it, x, y, R){
     for (let i = 1; i < P.length; i++) if (segD(x, y, P[i-1][0], P[i-1][1], P[i][0], P[i][1]) <= R + (w || P[i][2])) return true;
     return false;
   }
+  if (it.t === 'shape'){ const pth = shapePath(it); mctx.setTransform(1, 0, 0, 1, 0, 0); mctx.lineWidth = it.w + 2 * R; mctx.lineJoin = 'round';
+    return (it.f && mctx.isPointInPath(pth, x, y)) || mctx.isPointInStroke(pth, x, y); }
+  if (it.t === 'arrow2') return segD(x, y, ...it.a) <= R + it.w / 2 + 6;
   if (it.t === 'line' || it.t === 'arrow') return segD(x, y, ...it.a) <= R + it.w / 2 + (it.t === 'arrow' && Math.hypot(x - it.a[2], y - it.a[3]) < Math.max(18, it.w * 4.2) ? 6 : 0);
   if (it.t === 'rect'){ const [x1, y1, x2, y2] = it.a, e = R + it.w / 2;
     if (it.f && x >= Math.min(x1, x2) && x <= Math.max(x1, x2) && y >= Math.min(y1, y2) && y <= Math.max(y1, y2)) return true;
@@ -1016,8 +1158,10 @@ window.addEventListener('keydown', e => {
     return;
   }
   if (e.altKey) return;
-  const map = {b:'pen', m:'hl', l:'line', a:'arrow', r:'rect', o:'ellipse', t:'text', p:'laser', h:'hand'};
-  if (map[k]){ setTool(map[k]); return; }
+  const map = {b:'pen', m:'hl', t:'text', p:'laser', h:'hand', s:'selErase'};
+  if (map[k]){ closeShapeMenu(); setTool(map[k]); return; }
+  const shp = {l:'line', a:'arrow', r:'rect', o:'ellipse'};
+  if (shp[k]){ setShape(shp[k]); return; }
   if (k === 'e'){ toggleTool('eraser'); return; }
   if (k === 'x'){ toggleTool('strokeEraser'); return; }
   if (/^[1-8]$/.test(k)){ setColor(COLORS[+k - 1]); return; }
@@ -1030,7 +1174,7 @@ window.addEventListener('keydown', e => {
     case 'Delete': case 'Backspace': e.preventDefault(); if (e.shiftKey && !OVERLAY) delPage(); else clearPage(); break;
     case 'Tab': e.preventDefault(); if (!OVERLAY) toggleUI(); break;
     case ' ': e.preventDefault(); if (!spaceHeld){ spaceHeld = true; updCursorClass(); req(0, 0, 1); } break;
-    case 'Escape': if (openModal) openModal.close(null); else if (menuOpen) closeMenu(); else if (panelOpen) togglePanel(false); else if (OVERLAY) setOverlayMode('interact'); else if (document.body.classList.contains('ui-hidden')) toggleUI(); break;
+    case 'Escape': if (shapeMenuOpen) closeShapeMenu(); else if (openModal) openModal.close(null); else if (menuOpen) closeMenu(); else if (panelOpen) togglePanel(false); else if (OVERLAY) setOverlayMode('interact'); else if (document.body.classList.contains('ui-hidden')) toggleUI(); break;
     case '?': showHelp(); break;
     case '+': case '=': zoomAt(W / 2, H / 2, 1.2); break;
     case '-': zoomAt(W / 2, H / 2, 1 / 1.2); break;
@@ -1205,7 +1349,7 @@ function showHelp(){
     <p>Atalhos, recursos de desenho e a configuração recomendada da Huion Kamvas Pro 13.</p>
     <h3>Ferramentas</h3><div class="keys">
     ${K('B','Caneta')}${K('M','Marca-texto')}${K('E','Borracha (de novo: volta à caneta)')}${K('X','Borracha de traço inteiro')}
-    ${K('L','Linha reta')}${K('A','Seta')}${K('R','Retângulo')}${K('O','Elipse')}${K('T','Texto')}${K('P','Apontador laser')}
+    ${K('S','Apagar seleção')}${K('Delete','Apagar tudo')}${K('L','Linha reta')}${K('A','Seta')}${K('R','Retângulo')}${K('O','Elipse')}${K('T','Texto')}${K('P','Apontador laser')}
     ${K('H','Mover a página')}${K('Espaço','Segurar para mover')}${K('1…8','Cores da paleta')}${K('[ ]','Diminuir e aumentar a espessura')}</div>
     <h3>Páginas e visualização</h3><div class="keys">
     ${K('PageDown →','Próxima página')}${K('PageUp ←','Página anterior')}${K('N','Nova página')}${K('D','Duplicar página')}
@@ -1214,7 +1358,8 @@ function showHelp(){
     ${K('Tab','Modo apresentação')}${K('Ctrl+S','Salvar arquivo')}</div>
     <h3>Recursos de desenho</h3><table class="tbl">
     <tr><td>Linha perfeita</td><td>Ao terminar um traço, mantenha a caneta parada por meio segundo: o traço se transforma em linha reta, que você ainda pode ajustar antes de levantar a caneta.</td></tr>
-    <tr><td>Formas exatas</td><td>Com Shift pressionado, a linha e a seta andam de 15 em 15 graus; o retângulo vira quadrado e a elipse vira círculo.</td></tr>
+    <tr><td>Formas geométricas</td><td>O botão de formas abre 25 opções: linhas e setas, quadrado, retângulos, círculo, elipse, triângulos, quatro losangos, paralelogramo, trapézio, pentágono, dois hexágonos, octógono, três estrelas, cruz e balão de fala, com contorno ou preenchidas. Quadrado, círculo, polígonos e estrelas mantêm a proporção; nas demais, o Shift mantém.</td></tr>
+    <tr><td>Quatro formas de apagar</td><td>Borracha (apaga por onde passa), borracha de traço inteiro (remove o traço com um toque), apagar seleção (arraste um retângulo ou contorne uma área livre e tudo dentro dela é apagado) e apagar tudo (limpa a página). Todas podem ser desfeitas com Ctrl+Z.</td></tr>
     <tr><td>Botões da caneta</td><td>O botão inferior (clique secundário) apaga enquanto está pressionado; o botão superior (clique do meio) move a página. A ponta de borracha das canetas Wacom apaga automaticamente. Tudo é ajustável em Configurações.</td></tr>
     <tr><td>Anotar slides</td><td>Use o botão de PDF para importar uma apresentação exportada em PDF: cada slide vira uma página, e a borracha apaga só a anotação.</td></tr>
     <tr><td>Desenhar sobre o PowerPoint e PDFs</td><td>${API ? 'Use o botão de sobreposição na barra superior ou Ctrl+Alt+D. A barra lateral alterna entre desenhar e usar o aplicativo por baixo, para avançar os slides.' : 'O navegador não desenha sobre outros programas. Para isso, instale o aplicativo para Mac ou Windows: <a href="https://github.com/ginoterentimjr/caderno-de-desenho/releases/latest" target="_blank" rel="noopener">baixar o aplicativo</a>.'}</td></tr>
@@ -1306,6 +1451,9 @@ const TIP_DESC = {
   hl:'Traço translúcido que destaca sem cobrir o que está embaixo.',
   eraser:'Apaga a área por onde passa. Pressione E de novo para voltar à ferramenta anterior.',
   strokeEraser:'Remove o traço inteiro com um toque.',
+  selErase:'Arraste para apagar um retângulo, ou contorne uma área à mão livre: tudo dentro dela é apagado.',
+  clearAll:'Limpa a página inteira, sem excluí-la. É possível desfazer.',
+  shape:'Abre o painel com 25 formas: hexágonos, estrelas, quadrado, losangos, polígonos, setas e balão de fala.',
   line:'Linha reta. Com Shift, ângulos de 15 em 15 graus.',
   arrow:'Seta do ponto inicial ao final. Com Shift, ângulos de 15 em 15 graus.',
   rect:'Retângulo. Com Shift, quadrado.',
@@ -1349,7 +1497,7 @@ function showTip(el){
   const t = tipSource(el); if (!t || !document.body.contains(el)) return;
   const m = t.match(/^(.*?)\s*\(([^()]*)\)\s*$/), name = m ? m[1] : t, key = m ? m[2] : '';
   const id = el.id || (el.querySelector('input') && el.querySelector('input').id) || '';
-  const desc = TIP_DESC[id] || TIP_DESC[el.dataset.tool] || '';
+  const desc = TIP_DESC[id] || TIP_DESC[el.dataset.tool] || TIP_DESC[el.dataset.act] || '';
   tipEl.innerHTML = `<b>${name}</b>${key ? `<kbd>${key}</kbd>` : ''}${desc ? `<span>${desc}</span>` : ''}`;
   const r = el.getBoundingClientRect(), tw = tipEl.offsetWidth, th = tipEl.offsetHeight, g = 10;
   let x, y;
