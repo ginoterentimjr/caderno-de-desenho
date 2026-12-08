@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Caderno de Desenho v1.3 · Gino Terentim</title>
+<title>Caderno de Desenho v1.4 · Gino Terentim</title>
 <link rel="icon" type="image/png" href="img/favicon-32.png">
 <style>
 @font-face{font-family:"Poppins";src:url(fonts/Poppins-Regular.ttf) format("truetype");font-weight:400;font-display:swap}
@@ -34,6 +34,12 @@ button{cursor:pointer}
 .brand-txt i em{font-style:normal;color:var(--accent);font-weight:500}
 #pageLabel b{color:var(--accent);font-weight:700}
 .proj-btn{margin-left:4px;height:38px}
+.screen-btn{border-color:var(--accent);color:var(--bright);font-weight:700}
+.screen-btn:hover{background:var(--accent);color:#fff}
+body.is-app #hideBtn{display:none}
+@media (max-width:1420px){ body.is-app #opGroup, body.is-app #opSep{display:none!important} }
+body.overlay-mode #obar{width:142px}
+body.overlay-mode .ob-grid .icon-btn{width:50px}
 .proj-btn svg{stroke-width:2.2}
 .btn .lbl-long{margin-left:-3px}
 .sep{width:1px;height:28px;background:var(--line);flex:none}
@@ -173,6 +179,12 @@ kbd{background:var(--chrome3);border:1px solid var(--line);border-bottom-width:2
 .ob-wide.danger{color:#F0A47D;border-color:#5a3220}
 .ob-wide:hover{filter:brightness(1.12)}
 .ob-sep{height:1px;background:var(--line);margin:0 4px}
+.ob-switch{display:flex;align-items:center;gap:7px;padding:6px 6px;border-radius:9px;background:var(--chrome2);border:1px solid var(--line);cursor:pointer;font-size:11px;font-weight:600;line-height:1.2;color:var(--text)}
+.ob-switch input{display:none}
+.ob-switch i{flex:none;position:relative;width:30px;height:17px;border-radius:9px;background:#4a3d33;transition:background .15s}
+.ob-switch i::after{content:'';position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#fff;transition:transform .15s}
+.ob-switch input:checked + i{background:var(--accent)}
+.ob-switch input:checked + i::after{transform:translateX(13px)}
 /* modo apresentação (barras ocultas) */
 body.ui-hidden #topbar, body.ui-hidden #rail, body.ui-hidden #bottombar{display:none}
 body.ui-hidden #stage{grid-row:1/4;grid-column:1/3}
@@ -211,12 +223,12 @@ body.overlay-mode .web-only{display:none!important}
     <div class="slider" id="opGroup"><span class="hide-sm">Opacidade</span><input type="range" id="opRange" min="5" max="100" step="5" aria-label="Opacidade"><output id="opOut">100%</output></div>
     <div class="spacer"></div>
     <div class="group">
-      <button class="icon-btn app-only" id="ovBtn" data-icon="screen" title="Desenhar sobre outros aplicativos (Ctrl+Alt+D)"></button>
       <button class="icon-btn" id="imgBtn" data-icon="image" title="Inserir imagem (Ctrl+V)"></button>
       <button class="icon-btn" id="pdfBtn" data-icon="pdf" title="Importar PDF ou slides para anotar"></button>
       <button class="icon-btn" id="menuBtn" data-icon="download" title="Exportar, salvar e abrir (Ctrl+S)"></button>
       <button class="icon-btn" id="setBtn" data-icon="gear" title="Configurações da caneta"></button>
       <button class="icon-btn" id="helpBtn" data-icon="help" title="Ajuda e atalhos (?)"></button>
+      <button class="btn proj-btn app-only screen-btn" id="ovBtn" data-icon="screen" title="Desenhar na tela (Ctrl+Alt+D)">Desenhar na tela</button>
       <button class="btn primary proj-btn" id="fsBtn" data-icon="full" title="Projetar em tela cheia (F)">Projetar</button>
       <button class="icon-btn" id="hideBtn" data-icon="present" title="Modo apresentação (Tab)"></button>
     </div>
@@ -273,12 +285,13 @@ body.overlay-mode .web-only{display:none!important}
     <button class="icon-btn" id="obNext" data-icon="right" title="Próxima página"></button>
   </div>
   <button class="ob-wide web-only" id="obShow" data-icon="bars" title="Mostrar as barras (Tab)"><span id="obShowTxt">Barras</span></button>
+  <label class="ob-switch overlay-only" id="obKeepWrap" title="Manter os desenhos ao reabrir"><input type="checkbox" id="obKeep"><i></i><span id="obKeepTxt">Manter ao reabrir</span></label>
   <div class="ob-grid overlay-only">
-    <button class="icon-btn" id="obScreen" data-icon="screen" title="Levar a sobreposição para a outra tela"></button>
-    <button class="icon-btn" id="obBook" data-icon="book" title="Abrir o caderno"></button>
-    <button class="icon-btn" id="obHide" data-icon="eyeoff" title="Ocultar a sobreposição (Ctrl+Alt+H)"></button>
-    <button class="icon-btn" id="obQuit" data-icon="close" title="Encerrar a sobreposição"></button>
+    <button class="icon-btn" id="obScreen" data-icon="screen" title="Levar para a outra tela"></button>
+    <button class="icon-btn" id="obHide" data-icon="eyeoff" title="Ocultar os desenhos (Ctrl+Alt+H)"></button>
   </div>
+  <button class="ob-wide overlay-only" id="obBook" data-icon="book" title="Voltar ao caderno">Voltar ao caderno</button>
+  <button class="ob-wide danger overlay-only" id="obQuit" data-icon="close" title="Sair do aplicativo">Sair do app</button>
 </div>
 
 <div id="menu" class="popover hidden" role="menu"></div>
@@ -293,7 +306,7 @@ body.overlay-mode .web-only{display:none!important}
 /* =========================================================
    Caderno de Desenho v1.0 · Gino Terentim · Rethinking Learning
    ========================================================= */
-const VERSION = '1.3';
+const VERSION = '1.4';
 const API = window.caderno || null;                     // presente no aplicativo instalado
 const OVERLAY = new URLSearchParams(location.search).get('mode') === 'overlay';
 let PW = 1920, PH = 1080;                               // página em 16:9 (sobreposição usa o tamanho da tela)
@@ -1259,7 +1272,11 @@ const DB = {
   async set(k, v){ const d = await this.open(); return new Promise((res, rej) => { const t = d.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = res; t.onerror = () => rej(t.error); }); }
 };
 let saveT = 0;
-function scheduleSave(){ if (OVERLAY) return; clearTimeout(saveT); $('#saveInfo').textContent = 'Salvando…'; saveT = setTimeout(saveNow, 700); }
+const KEEP_KEY = 'caderno-overlay-keep';
+const keepOverlay = () => { try { return localStorage.getItem(KEEP_KEY) === '1'; } catch(e){ return false; } };
+let ovSaveT = 0;
+function saveOverlaySoon(){ clearTimeout(ovSaveT); ovSaveT = setTimeout(() => { if (keepOverlay()) DB.set('overlay', {w:PW, h:PH, items:page().items}).catch(() => {}); }, 500); }
+function scheduleSave(){ if (OVERLAY){ saveOverlaySoon(); return; } clearTimeout(saveT); $('#saveInfo').textContent = 'Salvando…'; saveT = setTimeout(saveNow, 700); }
 async function saveNow(){
   if (OVERLAY) return; clearTimeout(saveT);
   try { NB.title = $('#title').value.trim() || 'Caderno sem título'; await DB.set('notebook', NB); $('#saveInfo').textContent = 'Salvo neste navegador'; }
@@ -1455,7 +1472,7 @@ if (OVERLAY){
   $('#obScreen').onclick = () => API && API.nextDisplay();
   $('#obBook').onclick = () => API && API.openNotebook();
   $('#obHide').onclick = () => API && API.hide();
-  $('#obQuit').onclick = () => API && API.quit();
+  $('#obQuit').onclick = () => API && (API.quitApp ? API.quitApp() : API.quit());
   const bar = $('#obar');
   bar.addEventListener('mouseenter', () => { if (API && overlayMode === 'interact') API.setIgnore(false); });
   bar.addEventListener('mouseleave', () => { if (API && overlayMode === 'interact') API.setIgnore(true); });
@@ -1464,6 +1481,7 @@ if (OVERLAY){
     else if (cmd === 'draw') setOverlayMode('draw');
     else if (cmd === 'interact-mode') setOverlayMode('interact');
     else if (cmd === 'clear'){ snapshot(); page().items = []; changed(); }
+    else if (cmd === 'save-now'){ clearTimeout(ovSaveT); if (keepOverlay()) DB.set('overlay', {w:PW, h:PH, items:page().items}).catch(() => {}); }
     else if (cmd === 'undo') undo();
     else if (cmd === 'redo') redo();
     else if (cmd.startsWith('tool:')){ setOverlayMode('draw'); setTool(cmd.slice(5)); }
@@ -1497,7 +1515,6 @@ const TIP_DESC = {
   helpBtn:'Todos os atalhos e a configuração da Huion Kamvas Pro 13.',
   fsBtn:'Tela cheia só com o quadro, sem o navegador, e a barra lateral compacta para desenhar. Esc volta ao caderno.',
   hideBtn:'Esconde as barras e deixa só a barra lateral compacta.',
-  ovBtn:'Abre uma camada transparente sobre o PowerPoint, o PDF ou qualquer programa.',
   prevBtn:'Volta para a página anterior.', nextBtn:'Avança para a próxima página.',
   obPrev:'Volta para a página anterior.', obNext:'Avança para a próxima página.',
   addBtn:'Insere uma página em branco logo depois desta.',
@@ -1510,8 +1527,10 @@ const TIP_DESC = {
   moveUp:'Leva a página atual uma posição para antes.', moveDown:'Leva a página atual uma posição para depois.',
   obMode:'Desenhando: a caneta risca. Usar o app: os cliques vão para o programa por baixo, para avançar os slides.',
   obClear:'Apaga todos os traços. É possível desfazer.', obShow:'Volta a mostrar as barras completas.',
-  obScreen:'Leva a camada de desenho para a outra tela.', obBook:'Abre a janela do caderno.',
-  obHide:'Esconde a camada. Ctrl+Alt+H mostra de novo.', obQuit:'Fecha a camada de desenho.',
+  obScreen:'Leva a camada de desenho para a outra tela.', obBook:'Esconde a camada de desenho e volta à janela do caderno. Os desenhos continuam guardados.',
+  obHide:'Esconde a camada de desenho. Ctrl+Alt+H mostra de novo.', obQuit:'Fecha o Caderno de Desenho por completo.',
+  obKeepWrap:'Ligado: os desenhos sobre a tela continuam lá quando o aplicativo for aberto de novo. Desligado: cada abertura começa com a tela limpa.',
+  ovBtn:'Esconde a folha do caderno e deixa só a barra lateral, para desenhar sobre o papel de parede, imagens, PowerPoint ou qualquer programa.',
   obHandle:'Arraste para posicionar a barra onde preferir.', sizeRange:'Arraste para ajustar a espessura. Atalhos: [ e ].',
   opRange:'Transparência do traço.'
 };
@@ -1576,6 +1595,16 @@ document.addEventListener('mousedown', e => { if (e.target.closest('button') && 
 buildUI();
 if (document.fonts) document.fonts.load('500 40px Poppins').then(() => req(0, 1, 0)).catch(() => {});
 (async () => {
+  if (OVERLAY){
+    const box = $('#obKeep'); box.checked = keepOverlay();
+    box.addEventListener('change', () => {
+      try { localStorage.setItem(KEEP_KEY, box.checked ? '1' : '0'); } catch(e) {}
+      if (box.checked){ saveOverlaySoon(); toast('Os desenhos ficam guardados e voltam quando o aplicativo for aberto de novo.'); }
+      else { DB.set('overlay', null).catch(() => {}); toast('A próxima abertura começa com a tela limpa.'); }
+    });
+    if (keepOverlay()){ try { const o = await DB.get('overlay'); if (o && Array.isArray(o.items)) page().items = o.items; } catch(e) {} }
+    else { DB.set('overlay', null).catch(() => {}); }
+  }
   if (!OVERLAY){
     try { const saved = await DB.get('notebook');
       if (saved && Array.isArray(saved.pages) && saved.pages.length){ NB = saved; NB.cur = clamp(NB.cur || 0, 0, NB.pages.length - 1); } } catch(e) {}

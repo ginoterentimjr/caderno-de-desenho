@@ -25,7 +25,7 @@ function openNotebook() {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false }
   });
   notebook.loadURL(BASE);
-  notebook.on('closed', () => { notebook = null; });
+  notebook.on('closed', () => { notebook = null; if (!overlay || !overlay.isVisible()) app.quit(); });
 }
 
 function createOverlay() {
@@ -48,7 +48,15 @@ function createOverlay() {
   overlay.on('closed', () => { overlay = null; buildTray(); });
 }
 
+// Ao entrar no modo de desenhar na tela, a folha do caderno sai da frente: fica só a barra lateral.
+function hideNotebook() { if (notebook && !notebook.isDestroyed() && notebook.isVisible()) notebook.hide(); }
+function backToNotebook() {
+  if (overlay) { send('save-now'); overlay.hide(); }
+  openNotebook(); buildTray();
+}
+function quitApp() { if (overlay) send('save-now'); setTimeout(() => app.quit(), 350); }
 function showOverlay(drawMode = true) {
+  hideNotebook();
   if (!overlay) createOverlay();
   else { overlay.showInactive(); overlay.setAlwaysOnTop(true, 'screen-saver'); }
   if (drawMode) send('draw');
@@ -90,9 +98,8 @@ function buildTray() {
       label: `Tela ${i + 1} (${d.size.width} × ${d.size.height})${d.id === screen.getPrimaryDisplay().id ? ', principal' : ''}`,
       type: 'radio', checked: i === displayIdx, click: () => moveToDisplay(i) })) },
     { type: 'separator' },
-    { label: 'Abrir o caderno', click: openNotebook },
-    { label: 'Encerrar a sobreposição', enabled: !!overlay, click: () => overlay && overlay.close() },
-    { label: 'Sair do Caderno de Desenho', role: 'quit' }
+    { label: 'Voltar ao caderno', click: backToNotebook },
+    { label: 'Sair do Caderno de Desenho', click: quitApp }
   ]));
 }
 function toggleVisible() {
@@ -105,7 +112,8 @@ ipcMain.on('set-ignore', (_e, v) => { if (overlay && mode === 'interact') overla
 ipcMain.on('next-display', () => moveToDisplay(displayIdx + 1));
 ipcMain.on('hide-overlay', () => overlay && overlay.hide());
 ipcMain.on('quit-overlay', () => overlay && overlay.close());
-ipcMain.on('open-notebook', () => openNotebook());
+ipcMain.on('quit-app', quitApp);
+ipcMain.on('open-notebook', backToNotebook);
 ipcMain.on('start-overlay', () => showOverlay(true));
 
 app.whenReady().then(() => {
@@ -134,4 +142,4 @@ app.whenReady().then(() => {
 });
 app.on('will-quit', () => globalShortcut.unregisterAll());
 app.on('window-all-closed', () => { app.quit(); });
-app.on('activate', () => openNotebook());
+app.on('activate', () => { if (!overlay || !overlay.isVisible()) openNotebook(); });

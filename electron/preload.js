@@ -7,6 +7,7 @@ contextBridge.exposeInMainWorld('caderno', {
   nextDisplay: () => ipcRenderer.send('next-display'),
   hide: () => ipcRenderer.send('hide-overlay'),
   quit: () => ipcRenderer.send('quit-overlay'),
+  quitApp: () => ipcRenderer.send('quit-app'),
   openNotebook: () => ipcRenderer.send('open-notebook'),
   startOverlay: () => ipcRenderer.send('start-overlay'),
   onCommand: cb => ipcRenderer.on('command', (_e, c) => cb(c))
