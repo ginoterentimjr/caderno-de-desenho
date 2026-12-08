@@ -11,6 +11,8 @@ contextBridge.exposeInMainWorld('caderno', {
   checkUpdate: () => ipcRenderer.invoke('check-update'),
   appVersion: () => ipcRenderer.invoke('app-version'),
   reloadAll: () => ipcRenderer.send('reload-all'),
+  installUpdate: url => ipcRenderer.invoke('install-update', url),
+  onUpdateProgress: cb => ipcRenderer.on('update-progress', (_e, p) => cb(p)),
   downloadInstaller: url => ipcRenderer.send('download-installer', url),
   openNotebook: () => ipcRenderer.send('open-notebook'),
   startOverlay: () => ipcRenderer.send('start-overlay'),

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Caderno de Desenho v1.4.1 · Gino Terentim</title>
+<title>Caderno de Desenho v1.5 · Gino Terentim</title>
 <script>if (new URLSearchParams(location.search).get('mode') === 'overlay') document.documentElement.classList.add('overlay-mode');</script>
 <link rel="icon" type="image/png" href="img/favicon-32.png">
 <style>
@@ -40,6 +40,7 @@ button{cursor:pointer}
 body.is-app #hideBtn{display:none}
 @media (max-width:1180px){ body.is-app #opGroup, body.is-app #opSep{display:none!important} }
 body.overlay-mode #obar{width:142px}
+@media (max-width:1300px){ body.is-app #topbar{gap:5px} }
 @media (max-width:1100px){ body.is-app .slider:has(#sizeRange){display:none} }
 body.overlay-mode .ob-grid .icon-btn{width:50px}
 .proj-btn svg{stroke-width:2.2}
@@ -304,7 +305,7 @@ body.overlay-mode .web-only{display:none!important}
 /* =========================================================
    Caderno de Desenho v1.0 · Gino Terentim · Rethinking Learning
    ========================================================= */
-const VERSION = '1.4.1';
+const VERSION = '1.5';
 const API = window.caderno || null;                     // presente no aplicativo instalado
 const OVERLAY = new URLSearchParams(location.search).get('mode') === 'overlay';
 let PW = 1920, PH = 1080;                               // página em 16:9 (sobreposição usa o tamanho da tela)
@@ -1483,6 +1484,7 @@ if (OVERLAY){
     else if (cmd === 'draw') setOverlayMode('draw');
     else if (cmd === 'interact-mode') setOverlayMode('interact');
     else if (cmd === 'clear'){ snapshot(); page().items = []; changed(); }
+    else if (cmd.startsWith('install-update:')) installUpdate(cmd.slice(15));
     else if (cmd === 'save-now'){ clearTimeout(ovSaveT); if (keepOverlay()) DB.set('overlay', {w:PW, h:PH, items:page().items}).catch(() => {}); }
     else if (cmd === 'undo') undo();
     else if (cmd === 'redo') redo();
@@ -1562,15 +1564,24 @@ document.addEventListener('pointerdown', hideTip, true);
 window.addEventListener('keydown', hideTip, true); window.addEventListener('blur', hideTip);
 
 /* ---------- atualizar (aplicativo instalado) ---------- */
+async function installUpdate(url){
+  if (!API.installUpdate){ API.downloadInstaller(url); return; }
+  await saveNow();
+  if (API.onUpdateProgress) API.onUpdateProgress(p => toast(p >= 0 ? `Baixando a atualização: ${p}%` : 'Baixando a atualização…', null, null, 60000));
+  toast('Baixando a atualização…', null, null, 60000);
+  const r = await API.installUpdate(url);
+  if (r && r.ok) toast('Abrindo o instalador. O Caderno de Desenho fecha sozinho e volta já atualizado.', null, null, 8000);
+  else { toast('Não foi possível baixar agora. Abrindo a página de download.', null, null, 6000); API.downloadInstaller(url); }
+}
 async function checkUpdate(){
   if (!API || !API.checkUpdate){ location.reload(); return; }
   toast('Procurando atualizações…', null, null, 8000);
   await saveNow();
   let r = null; try { r = await API.checkUpdate(); } catch(e) {}
   if (r && r.needsInstall){
-    const v = await modal({title:'Nova versão do <em>aplicativo</em>', body:`<p>Há uma versão nova do próprio aplicativo (${r.latest}); a instalada é a ${r.current}.</p><p>Baixe, abra o arquivo e substitua o aplicativo atual. Os cadernos e as preferências ficam preservados.</p>`,
-      buttons:[{label:'Depois', value:null}, {label:'Baixar agora', value:'go', kind:'primary'}]});
-    if (v === 'go') API.downloadInstaller(r.url);
+    const v = await modal({title:'Nova versão do <em>aplicativo</em>', body:`<p>Há uma versão nova do próprio aplicativo (${r.latest}); a instalada é a ${r.current}.</p><p>O instalador é baixado e aberto pelo próprio aplicativo: ele fecha o Caderno de Desenho, remove a versão anterior e instala a nova. Os cadernos e as preferências ficam preservados.</p>`,
+      buttons:[{label:'Depois', value:null}, {label:'Instalar agora', value:'go', kind:'primary'}]});
+    if (v === 'go') installUpdate(r.url);
     return;
   }
   toast(r ? 'Tudo em dia. Recarregando a versão mais recente da tela…' : 'Sem conexão no momento. O caderno segue com a última versão baixada.', null, null, 2500);

@@ -30,6 +30,7 @@ jobs:
         with:
           name: aplicativo-${{ runner.os }}
           path: |
+            dist/*.pkg
             dist/*.dmg
             dist/*.exe
       - uses: softprops/action-gh-release@v2
@@ -37,5 +38,6 @@ jobs:
         with:
           name: Caderno de Desenho ${{ github.ref_name }}
           files: |
+            dist/*.pkg
             dist/*.dmg
             dist/*.exe

@@ -1,0 +1,25 @@
+#!/bin/bash
+# Caderno de Desenho: antes de instalar, fecha o aplicativo e remove versões anteriores
+# e arquivos temporários. Cadernos, desenhos guardados e preferências são preservados.
+APP="Caderno de Desenho"
+USER_NAME=$(stat -f%Su /dev/console)
+USER_HOME=$(dscl . -read "/Users/$USER_NAME" NFSHomeDirectory 2>/dev/null | awk '{print $2}')
+[ -z "$USER_HOME" ] && USER_HOME="/Users/$USER_NAME"
+
+pkill -x "$APP" 2>/dev/null; sleep 1; pkill -9 -x "$APP" 2>/dev/null
+
+# versões anteriores, inclusive cópias renomeadas
+for DIR in "/Applications" "$USER_HOME/Applications"; do
+  find "$DIR" -maxdepth 1 -iname "Caderno de Desenho*.app" -exec rm -rf {} + 2>/dev/null
+done
+
+# arquivos temporários (os dados dos cadernos ficam em IndexedDB e Local Storage, que não são tocados)
+SUP="$USER_HOME/Library/Application Support/$APP"
+for C in "Cache" "Code Cache" "GPUCache" "DawnCache" "DawnGraphiteCache" "DawnWebGPUCache" "Crashpad" "logs" "interface" "blob_storage" "Shared Dictionary" "Service Worker/CacheStorage"; do
+  rm -rf "$SUP/$C" 2>/dev/null
+done
+rm -rf "$USER_HOME/Library/Caches/com.ginoterentim.caderno" \
+       "$USER_HOME/Library/Caches/com.ginoterentim.caderno.ShipIt" \
+       "$USER_HOME/Library/Saved Application State/com.ginoterentim.caderno.savedState" \
+       "$USER_HOME/Library/Logs/$APP" 2>/dev/null
+exit 0

@@ -122,8 +122,8 @@ async function latestInstaller() {
   try {
     const r = await net.fetch(RELEASES_API, { headers: { 'User-Agent': 'caderno-de-desenho' } }); if (!r.ok) return null;
     const j = await r.json(), tag = String(j.tag_name || '').replace(/^v/, '');
-    const want = process.platform === 'darwin' ? /\.dmg$/ : /win-x64\.exe$/;
-    const asset = (j.assets || []).find(a => want.test(a.name));
+    const prefs = process.platform === 'darwin' ? [/\.pkg$/, /\.dmg$/] : [/win-x64\.exe$/];
+    let asset = null; for (const want of prefs) { asset = asset || (j.assets || []).find(a => want.test(a.name)); }
     return { version: tag, url: asset ? asset.browser_download_url : j.html_url, page: j.html_url };
   } catch (e) { return null; }
 }
@@ -138,6 +138,28 @@ ipcMain.handle('check-update', () => checkInstaller(false));
 ipcMain.on('reload-all', () => { for (const w of [notebook, overlay]) if (w && !w.isDestroyed()) w.webContents.reloadIgnoringCache(); });
 ipcMain.on('download-installer', async (_e, url) => { if (/^https:\/\/github\.com\/ginoterentimjr\/caderno-de-desenho\//.test(url)) shell.openExternal(url); });
 ipcMain.handle('app-version', () => app.getVersion());
+// Baixa o instalador pelo próprio aplicativo e o abre: o macOS não marca o arquivo como vindo da internet,
+// então o instalador abre sem a trava de desenvolvedor não identificado. O instalador fecha o app e instala a versão limpa.
+const OK_URL = /^https:\/\/github\.com\/ginoterentimjr\/caderno-de-desenho\/releases\/download\//;
+ipcMain.handle('install-update', (e, url) => installFromUrl(url, e.sender));
+async function installFromUrl(url, sender) {
+  if (!OK_URL.test(url)) return { ok: false, error: 'endereço inválido' };
+  const reply = (pct) => { try { if (sender && !sender.isDestroyed()) sender.send('update-progress', pct); } catch (_) {} };
+  try {
+    const r = await net.fetch(url, { headers: { 'User-Agent': 'caderno-de-desenho' } });
+    if (!r.ok || !r.body) return { ok: false, error: `HTTP ${r.status}` };
+    const total = Number(r.headers.get('content-length')) || 0, chunks = []; let got = 0, last = -1;
+    const reader = r.body.getReader();
+    for (;;) { const { done, value } = await reader.read(); if (done) break; chunks.push(Buffer.from(value)); got += value.length;
+      const pct = total ? Math.floor(got / total * 100) : -1; if (pct !== last) { last = pct; reply(pct); } }
+    const file = path.join(app.getPath('downloads'), decodeURIComponent(url.split('/').pop()));
+    fs.writeFileSync(file, Buffer.concat(chunks));
+    const err = await shell.openPath(file);
+    if (err) return { ok: false, error: err };
+    setTimeout(() => app.quit(), 2500);
+    return { ok: true, file };
+  } catch (err) { return { ok: false, error: String(err && err.message || err) }; }
+}
 ipcMain.on('set-mode', (_e, m) => setMode(m));
 ipcMain.on('set-ignore', (_e, v) => { if (overlay && mode === 'interact') overlay.setIgnoreMouseEvents(!!v, { forward: true }); });
 ipcMain.on('next-display', () => moveToDisplay(displayIdx + 1));
@@ -188,10 +210,13 @@ app.whenReady().then(() => {
   // Aviso, uma vez por versão, quando houver instalador novo do próprio aplicativo
   setTimeout(async () => {
     const r = await checkInstaller(true); if (!r.needsInstall) return;
-    const { response } = await dialog.showMessageBox({ type: 'info', buttons: ['Baixar agora', 'Depois'], defaultId: 0,
+    const { response } = await dialog.showMessageBox({ type: 'info', buttons: ['Instalar agora', 'Depois'], defaultId: 0,
       message: `Há uma versão nova do Caderno de Desenho (${r.latest}).`,
-      detail: 'As melhorias da tela do caderno chegam sozinhas. Esta versão muda o próprio aplicativo e precisa ser instalada uma vez: abra o arquivo baixado e substitua o aplicativo atual.' });
-    if (response === 0) shell.openExternal(r.url);
+      detail: 'O instalador é baixado e aberto pelo próprio aplicativo: ele fecha o Caderno de Desenho, remove a versão anterior e instala a nova. Cadernos e preferências ficam preservados.' });
+    if (response === 0) {
+      const res = await installFromUrl(r.url, notebook && !notebook.isDestroyed() ? notebook.webContents : null);
+      if (!res.ok) shell.openExternal(r.url);
+    }
   }, 5000);
 });
 app.on('will-quit', () => globalShortcut.unregisterAll());

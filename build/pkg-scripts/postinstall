@@ -1,0 +1,11 @@
+#!/bin/bash
+# Caderno de Desenho: depois de instalar, libera o aplicativo e o abre para quem está usando o Mac.
+APP_PATH="/Applications/Caderno de Desenho.app"
+xattr -dr com.apple.quarantine "$APP_PATH" 2>/dev/null
+codesign --force --deep --sign - "$APP_PATH" 2>/dev/null
+USER_NAME=$(stat -f%Su /dev/console)
+USER_ID=$(id -u "$USER_NAME" 2>/dev/null)
+if [ -n "$USER_ID" ] && [ "$USER_NAME" != "root" ]; then
+  launchctl asuser "$USER_ID" sudo -u "$USER_NAME" open "$APP_PATH" 2>/dev/null &
+fi
+exit 0

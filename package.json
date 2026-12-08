@@ -1,7 +1,7 @@
 {
   "name": "caderno-de-desenho",
   "productName": "Caderno de Desenho",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Caderno de desenho para mesas digitalizadoras, com sobreposição para desenhar sobre qualquer aplicativo.",
   "author": "Gino Terentim",
   "license": "UNLICENSED",
@@ -19,16 +19,104 @@
     "appId": "com.ginoterentim.caderno",
     "productName": "Caderno de Desenho",
     "artifactName": "Caderno-de-Desenho-${version}-${os}-${arch}.${ext}",
-    "files": ["index.html", "vendor/**", "fonts/**", "img/**", "electron/**", "package.json"],
-    "directories": { "output": "dist", "buildResources": "build" },
+    "files": [
+      "index.html",
+      "vendor/**",
+      "fonts/**",
+      "img/**",
+      "electron/**",
+      "package.json"
+    ],
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
     "mac": {
-      "target": [{ "target": "dmg", "arch": ["universal"] }],
+      "target": [
+        {
+          "target": "pkg",
+          "arch": [
+            "universal"
+          ]
+        },
+        {
+          "target": "dmg",
+          "arch": [
+            "universal"
+          ]
+        }
+      ],
       "category": "public.app-category.education",
       "identity": null,
-      "extendInfo": { "LSUIElement": false }
+      "extendInfo": {
+        "LSUIElement": false
+      }
     },
-    "win": { "target": [{ "target": "nsis", "arch": ["x64"] }, { "target": "portable", "arch": ["x64"] }] },
-    "portable": { "artifactName": "Caderno-de-Desenho-${version}-portatil.exe" },
-    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true, "shortcutName": "Caderno de Desenho" }
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "portable": {
+      "artifactName": "Caderno-de-Desenho-${version}-portatil.exe"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "Caderno de Desenho"
+    },
+    "pkg": {
+      "installLocation": "/Applications",
+      "allowAnywhere": false,
+      "allowCurrentUserHome": false,
+      "allowRootDirectory": true,
+      "isRelocatable": false,
+      "isVersionChecked": false,
+      "overwriteAction": "upgrade",
+      "mustClose": [
+        "com.ginoterentim.caderno"
+      ],
+      "welcome": "welcome.html",
+      "conclusion": "conclusion.html",
+      "background": {
+        "file": "pkg-background.png",
+        "alignment": "bottomleft",
+        "scaling": "none"
+      },
+      "artifactName": "Instalador-Caderno-de-Desenho-${version}.pkg"
+    },
+    "dmg": {
+      "background": "build/background.png",
+      "window": {
+        "width": 600,
+        "height": 400
+      },
+      "iconSize": 96,
+      "contents": [
+        {
+          "x": 160,
+          "y": 210,
+          "type": "file"
+        },
+        {
+          "x": 440,
+          "y": 210,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ],
+      "title": "Caderno de Desenho ${version}"
+    }
   }
 }
