@@ -1,11 +1,20 @@
 // Caderno de Desenho · aplicativo para Mac e Windows
 // Janela do caderno + sobreposição transparente que permite desenhar sobre qualquer aplicativo.
-const { app, BrowserWindow, screen, globalShortcut, ipcMain, Tray, Menu, nativeImage, protocol, net } = require('electron');
+const { app, BrowserWindow, screen, globalShortcut, ipcMain, Tray, Menu, nativeImage, protocol, net, shell, dialog } = require('electron');
+const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
 
 const ROOT = path.join(__dirname, '..');
 const BASE = 'app://caderno/index.html';
+// A interface vem da página publicada: cada melhoria chega sozinha, sem reinstalar.
+// Sem internet, usa a última cópia baixada; na primeira vez sem rede, a cópia que veio no instalador.
+const REMOTE = 'https://ginoterentimjr.github.io/caderno-de-desenho';
+const RELEASES_API = 'https://api.github.com/repos/ginoterentimjr/caderno-de-desenho/releases/latest';
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.png': 'image/png',
+  '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.json': 'application/json', '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.txt': 'text/plain' };
+const mime = f => MIME[path.extname(f).toLowerCase()] || 'application/octet-stream';
+let webVersion = null;
 let overlay = null, notebook = null, tray = null, displayIdx = 0, mode = 'draw';
 
 protocol.registerSchemesAsPrivileged([
@@ -107,6 +116,28 @@ function toggleVisible() {
   if (overlay.isVisible()) overlay.hide(); else { overlay.showInactive(); overlay.setAlwaysOnTop(true, 'screen-saver'); }
 }
 
+// Atualizar: recarrega a interface publicada e confere se há um instalador novo (mudança no próprio aplicativo).
+const newer = (a, b) => { const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+async function latestInstaller() {
+  try {
+    const r = await net.fetch(RELEASES_API, { headers: { 'User-Agent': 'caderno-de-desenho' } }); if (!r.ok) return null;
+    const j = await r.json(), tag = String(j.tag_name || '').replace(/^v/, '');
+    const want = process.platform === 'darwin' ? /\.dmg$/ : /win-x64\.exe$/;
+    const asset = (j.assets || []).find(a => want.test(a.name));
+    return { version: tag, url: asset ? asset.browser_download_url : j.html_url, page: j.html_url };
+  } catch (e) { return null; }
+}
+// Só pede reinstalação quando o próprio aplicativo (a parte instalada) mudou: o instalador novo traz a marca "app" nas notas.
+async function checkInstaller(silent) {
+  const info = await latestInstaller();
+  const current = app.getVersion();
+  if (!info || !newer(info.version, current)) return { current, latest: info && info.version, web: webVersion, needsInstall: false };
+  return { current, latest: info.version, web: webVersion, needsInstall: true, url: info.url };
+}
+ipcMain.handle('check-update', () => checkInstaller(false));
+ipcMain.on('reload-all', () => { for (const w of [notebook, overlay]) if (w && !w.isDestroyed()) w.webContents.reloadIgnoringCache(); });
+ipcMain.on('download-installer', async (_e, url) => { if (/^https:\/\/github\.com\/ginoterentimjr\/caderno-de-desenho\//.test(url)) shell.openExternal(url); });
+ipcMain.handle('app-version', () => app.getVersion());
 ipcMain.on('set-mode', (_e, m) => setMode(m));
 ipcMain.on('set-ignore', (_e, v) => { if (overlay && mode === 'interact') overlay.setIgnoreMouseEvents(!!v, { forward: true }); });
 ipcMain.on('next-display', () => moveToDisplay(displayIdx + 1));
@@ -117,12 +148,27 @@ ipcMain.on('open-notebook', backToNotebook);
 ipcMain.on('start-overlay', () => showOverlay(true));
 
 app.whenReady().then(() => {
-  protocol.handle('app', req => {
+  const CACHE = path.join(app.getPath('userData'), 'interface');
+  protocol.handle('app', async req => {
     const u = new URL(req.url);
     let p = decodeURIComponent(u.pathname); if (p === '/' || !p) p = '/index.html';
-    const file = path.normalize(path.join(ROOT, p));
-    if (!file.startsWith(ROOT)) return new Response('Acesso negado', { status: 403 });
-    return net.fetch(pathToFileURL(file).toString());
+    const rel = path.normalize(p).replace(/^[\\/]+/, '');
+    const local = path.join(ROOT, rel), cached = path.join(CACHE, rel);
+    if (rel.startsWith('..') || !local.startsWith(ROOT) || !cached.startsWith(CACHE)) return new Response('Acesso negado', { status: 403 });
+    try {
+      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), rel.endsWith('.html') ? 3000 : 6000);
+      const r = await net.fetch(`${REMOTE}/${rel.split(path.sep).join('/')}?t=${Date.now()}`, { signal: ctl.signal, bypassCustomProtocolHandlers: true });
+      clearTimeout(t);
+      if (r.ok) {
+        const buf = Buffer.from(await r.arrayBuffer());
+        fs.mkdirSync(path.dirname(cached), { recursive: true }); fs.writeFileSync(cached, buf);
+        if (rel === 'index.html') { const m = buf.toString('utf8').match(/const VERSION = '([^']+)'/); if (m) webVersion = m[1]; }
+        return new Response(buf, { headers: { 'content-type': mime(rel) } });
+      }
+    } catch (e) { /* sem rede: segue para a cópia guardada */ }
+    const file = fs.existsSync(cached) ? cached : local;
+    try { return new Response(fs.readFileSync(file), { headers: { 'content-type': mime(rel) } }); }
+    catch (e) { return new Response('Arquivo não encontrado', { status: 404 }); }
   });
   const keys = {
     'Control+Alt+D': () => { if (!overlay || !overlay.isVisible()) showOverlay(true); else send('toggle'); },
@@ -139,6 +185,14 @@ app.whenReady().then(() => {
   screen.on('display-added', buildTray);
   buildTray();
   openNotebook();
+  // Aviso, uma vez por versão, quando houver instalador novo do próprio aplicativo
+  setTimeout(async () => {
+    const r = await checkInstaller(true); if (!r.needsInstall) return;
+    const { response } = await dialog.showMessageBox({ type: 'info', buttons: ['Baixar agora', 'Depois'], defaultId: 0,
+      message: `Há uma versão nova do Caderno de Desenho (${r.latest}).`,
+      detail: 'As melhorias da tela do caderno chegam sozinhas. Esta versão muda o próprio aplicativo e precisa ser instalada uma vez: abra o arquivo baixado e substitua o aplicativo atual.' });
+    if (response === 0) shell.openExternal(r.url);
+  }, 5000);
 });
 app.on('will-quit', () => globalShortcut.unregisterAll());
 app.on('window-all-closed', () => { app.quit(); });

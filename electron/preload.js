@@ -8,6 +8,10 @@ contextBridge.exposeInMainWorld('caderno', {
   hide: () => ipcRenderer.send('hide-overlay'),
   quit: () => ipcRenderer.send('quit-overlay'),
   quitApp: () => ipcRenderer.send('quit-app'),
+  checkUpdate: () => ipcRenderer.invoke('check-update'),
+  appVersion: () => ipcRenderer.invoke('app-version'),
+  reloadAll: () => ipcRenderer.send('reload-all'),
+  downloadInstaller: url => ipcRenderer.send('download-installer', url),
   openNotebook: () => ipcRenderer.send('open-notebook'),
   startOverlay: () => ipcRenderer.send('start-overlay'),
   onCommand: cb => ipcRenderer.on('command', (_e, c) => cb(c))
