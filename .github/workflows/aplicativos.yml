@@ -36,10 +36,13 @@ jobs:
           SUP="$HOME/Library/Application Support/Caderno de Desenho"
           mkdir -p "$SUP/Cache" "$SUP/interface" "$SUP/IndexedDB/app_caderno_0.indexeddb.leveldb"
           echo dados > "$SUP/IndexedDB/app_caderno_0.indexeddb.leveldb/000003.log"
+          sudo bash build/pkg-scripts/preinstall
+          test ! -e "$SUP/Cache" && test ! -e "$SUP/interface" && echo "OK limpeza: temporários removidos antes de instalar"
+          test -f "$SUP/IndexedDB/app_caderno_0.indexeddb.leveldb/000003.log" && echo "OK limpeza: cadernos intactos"
+          sudo mkdir -p "/Applications/Caderno de Desenho antigo.app/Contents"
           sudo installer -pkg "$PKG" -target / -verbose
           test ! -e "/Applications/Caderno de Desenho antigo.app" && echo "OK versão antiga removida"
           test -d "/Applications/Caderno de Desenho.app" && echo "OK versão nova instalada"
-          test ! -e "$SUP/Cache" && test ! -e "$SUP/interface" && echo "OK temporários removidos"
           test -f "$SUP/IndexedDB/app_caderno_0.indexeddb.leveldb/000003.log" && echo "OK cadernos preservados"
           codesign --verify --deep "/Applications/Caderno de Desenho.app" && echo "OK assinatura válida"
           defaults read "/Applications/Caderno de Desenho.app/Contents/Info.plist" CFBundleShortVersionString
