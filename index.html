@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Caderno de Desenho v1.4 · Gino Terentim</title>
+<title>Caderno de Desenho v1.4.1 · Gino Terentim</title>
+<script>if (new URLSearchParams(location.search).get('mode') === 'overlay') document.documentElement.classList.add('overlay-mode');</script>
 <link rel="icon" type="image/png" href="img/favicon-32.png">
 <style>
 @font-face{font-family:"Poppins";src:url(fonts/Poppins-Regular.ttf) format("truetype");font-weight:400;font-display:swap}
@@ -37,9 +38,9 @@ button{cursor:pointer}
 .screen-btn{border-color:var(--accent);color:var(--bright);font-weight:700}
 .screen-btn:hover{background:var(--accent);color:#fff}
 body.is-app #hideBtn{display:none}
-@media (max-width:1420px){ body.is-app #opGroup, body.is-app #opSep{display:none!important} }
+@media (max-width:1180px){ body.is-app #opGroup, body.is-app #opSep{display:none!important} }
 body.overlay-mode #obar{width:142px}
-@media (max-width:1320px){ body.is-app .slider:has(#sizeRange){display:none} }
+@media (max-width:1100px){ body.is-app .slider:has(#sizeRange){display:none} }
 body.overlay-mode .ob-grid .icon-btn{width:50px}
 .proj-btn svg{stroke-width:2.2}
 .btn .lbl-long{margin-left:-3px}
@@ -190,7 +191,7 @@ kbd{background:var(--chrome3);border:1px solid var(--line);border-bottom-width:2
 body.ui-hidden #topbar, body.ui-hidden #rail, body.ui-hidden #bottombar{display:none}
 body.ui-hidden #stage{grid-row:1/4;grid-column:1/3}
 /* modo sobreposição (aplicativo instalado) */
-body.overlay-mode, body.overlay-mode #app, body.overlay-mode #stage{background:transparent!important}
+html.overlay-mode, body.overlay-mode, body.overlay-mode #app, body.overlay-mode #stage{background:transparent!important}
 body.overlay-mode{background:rgba(255,255,255,.004)!important}
 body.overlay-mode #topbar, body.overlay-mode #rail, body.overlay-mode #bottombar, body.overlay-mode #pagesPanel{display:none}
 body.overlay-mode #stage{grid-row:1/4;grid-column:1/3}
@@ -200,7 +201,7 @@ body:not(.is-app) .app-only{display:none!important}
 .modal-body a{color:var(--accent2)}
 body.overlay-mode .web-only{display:none!important}
 @media (max-width:1600px){ .brand-txt{display:none} }
-@media (max-width:1420px){ #customSw{display:none} #topbar .sep{margin:0 -2px} .size-btn{width:30px} }
+@media (max-width:1240px){ #customSw{display:none} #topbar .sep{margin:0 -2px} .size-btn{width:30px} }
 @media (max-width:1500px){ #opGroup span{display:none} .slider input[type=range]{width:72px} #topbar{gap:7px} }
 @media (max-width:1500px){ #saveInfo{display:none} #title{width:170px} .btn .lbl-long{display:none} }
 @media (max-width:1280px){ .slider input[type=range]{width:70px} #title{width:130px} .hide-sm{display:none!important} #penTxt{display:none} }
@@ -224,12 +225,7 @@ body.overlay-mode .web-only{display:none!important}
     <div class="slider" id="opGroup"><span class="hide-sm">Opacidade</span><input type="range" id="opRange" min="5" max="100" step="5" aria-label="Opacidade"><output id="opOut">100%</output></div>
     <div class="spacer"></div>
     <div class="group">
-      <button class="icon-btn" id="imgBtn" data-icon="image" title="Inserir imagem (Ctrl+V)"></button>
-      <button class="icon-btn" id="pdfBtn" data-icon="pdf" title="Importar PDF ou slides para anotar"></button>
-      <button class="icon-btn" id="menuBtn" data-icon="download" title="Exportar, salvar e abrir (Ctrl+S)"></button>
-      <button class="icon-btn" id="setBtn" data-icon="gear" title="Configurações da caneta"></button>
-      <button class="icon-btn app-only" id="updBtn" data-icon="refresh" title="Atualizar o aplicativo"></button>
-      <button class="icon-btn" id="helpBtn" data-icon="help" title="Ajuda e atalhos (?)"></button>
+      <button class="icon-btn" id="menuBtn" data-icon="menu" title="Menu" aria-label="Menu"></button>
       <button class="btn proj-btn app-only screen-btn" id="ovBtn" data-icon="screen" title="Desenhar na tela (Ctrl+Alt+D)">Desenhar na tela</button>
       <button class="btn primary proj-btn" id="fsBtn" data-icon="full" title="Projetar em tela cheia (F)">Projetar</button>
       <button class="icon-btn" id="hideBtn" data-icon="present" title="Modo apresentação (Tab)"></button>
@@ -308,7 +304,7 @@ body.overlay-mode .web-only{display:none!important}
 /* =========================================================
    Caderno de Desenho v1.0 · Gino Terentim · Rethinking Learning
    ========================================================= */
-const VERSION = '1.4';
+const VERSION = '1.4.1';
 const API = window.caderno || null;                     // presente no aplicativo instalado
 const OVERLAY = new URLSearchParams(location.search).get('mode') === 'overlay';
 let PW = 1920, PH = 1080;                               // página em 16:9 (sobreposição usa o tamanho da tela)
@@ -320,6 +316,7 @@ const FONT = 'Poppins, "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans
 
 /* ---------- ícones ---------- */
 const ICONS = {
+  menu:'<path d="M4 6.5h16M4 12h16M4 17.5h16"/>',
   pen:'<path d="M4 20l1-4.2L15.6 5.2a2 2 0 012.8 0l.4.4a2 2 0 010 2.8L8.2 19 4 20z"/><path d="M14 7l3 3"/>',
   hl:'<path d="M15.5 4.5l4 4-8 8H8v-3.5l7.5-8.5z"/><path d="M8 16.5L5 19.5h5"/><path d="M4 21h16" opacity=".55"/>',
   eraser:'<path d="M7.5 20l-3.8-3.8a1.6 1.6 0 010-2.3L13.6 4a1.6 1.6 0 012.3 0l4.1 4.1a1.6 1.6 0 010 2.3L10.2 20H7.5z"/><path d="M9 9.5l5.5 5.5"/><path d="M12 20h8"/>',
@@ -1343,13 +1340,15 @@ async function newNotebook(){
 let menuOpen = false, openModal = null, toastT = 0;
 function openMenu(anchor){
   const m = $('#menu');
-  m.innerHTML = [
-    ['png','Exportar esta página em PNG', exportPNG], ['pdf','Exportar o caderno inteiro em PDF', exportPDF], 0,
-    ['save','Salvar arquivo do caderno (Ctrl+S)', saveFile], ['open','Abrir arquivo do caderno (Ctrl+O)', () => $('#fileJson').click()], 0,
-    ['newbook','Iniciar um novo caderno', newNotebook]
-  ].map((it, i) => it ? `<button data-i="${i}">${svg(ICONS[it[0]])}<span>${it[1]}</span></button>` : '<hr>').join('');
-  const acts = [exportPNG, exportPDF, 0, saveFile, () => $('#fileJson').click(), 0, newNotebook];
-  m.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { closeMenu(); acts[+b.dataset.i](); });
+  const items = [
+    ['image','Inserir imagem (Ctrl+V)', () => $('#fileImg').click()], ['pdf','Importar PDF ou slides para anotar', () => $('#filePdf').click()], 0,
+    ['png','Exportar esta página em PNG', exportPNG], ['download','Exportar o caderno inteiro em PDF', exportPDF], 0,
+    ['save','Salvar arquivo do caderno (Ctrl+S)', saveFile], ['open','Abrir arquivo do caderno (Ctrl+O)', () => $('#fileJson').click()],
+    ['newbook','Iniciar um novo caderno', newNotebook], 0,
+    ['gear','Configurações da caneta', showSettings], ...(API ? [['refresh','Atualizar o aplicativo', checkUpdate]] : []), ['help','Ajuda e atalhos (?)', showHelp]
+  ];
+  m.innerHTML = items.map((it, i) => it ? `<button data-i="${i}">${svg(ICONS[it[0]])}<span>${it[1]}</span></button>` : '<hr>').join('');
+  m.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { closeMenu(); items[+b.dataset.i][2](); });
   m.classList.remove('hidden'); const r = anchor.getBoundingClientRect();
   m.style.top = (r.bottom + 6) + 'px'; m.style.left = Math.min(window.innerWidth - m.offsetWidth - 8, r.left) + 'px'; menuOpen = true;
 }
@@ -1510,13 +1509,8 @@ const TIP_DESC = {
   hand:'Arraste para mover a página. Também funciona segurando a barra de espaço.',
   undoBtn:'Volta a última ação desta página. Clique várias vezes para voltar até 400 passos.', redoBtn:'Refaz o que foi desfeito, na mesma ordem.',
   obUndo:'Volta a última ação.', obRedo:'Refaz a ação desfeita.',
-  imgBtn:'Insere uma imagem no centro da página. Também é possível colar uma imagem copiada.',
-  pdfBtn:'Cada página do PDF vira uma página do caderno. A borracha apaga só a anotação, nunca o slide.',
   clearBtn:'Apaga tudo o que foi desenhado nesta página. É possível desfazer.',
-  menuBtn:'Página em PNG, caderno inteiro em PDF, salvar e abrir o arquivo do caderno.',
-  setBtn:'Pressão, estabilizador, botões da caneta e fundo das novas páginas.',
-  helpBtn:'Todos os atalhos e a configuração da Huion Kamvas Pro 13.',
-  updBtn:'Busca a versão mais recente. As melhorias da tela chegam sozinhas a cada abertura; este botão confere na hora e avisa se houver um instalador novo.',
+  menuBtn:'Inserir imagem ou PDF, exportar, salvar e abrir o caderno, configurações da caneta, atualização e ajuda.',
   fsBtn:'Tela cheia só com o quadro, sem o navegador, e a barra lateral compacta para desenhar. Esc volta ao caderno.',
   hideBtn:'Esconde as barras e deixa só a barra lateral compacta.',
   prevBtn:'Volta para a página anterior.', nextBtn:'Avança para a próxima página.',
@@ -1588,12 +1582,7 @@ if (API && !OVERLAY){ document.body.classList.add('is-app'); $('#ovBtn').onclick
 $('#undoBtn').onclick = $('#obUndo').onclick = undo;
 $('#redoBtn').onclick = $('#obRedo').onclick = redo;
 $('#obClear').onclick = () => clearPage();
-$('#imgBtn').onclick = () => $('#fileImg').click();
-$('#pdfBtn').onclick = () => $('#filePdf').click();
 $('#menuBtn').onclick = e => menuOpen ? closeMenu() : openMenu(e.currentTarget);
-$('#setBtn').onclick = showSettings;
-$('#helpBtn').onclick = showHelp;
-$('#updBtn').onclick = checkUpdate;
 $('#fsBtn').onclick = toggleFull;
 $('#hideBtn').onclick = toggleUI;
 $('#obShow').onclick = () => projecting() ? endProjection() : toggleUI();
